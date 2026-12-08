@@ -1,0 +1,27 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Average sales per month",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": [
+      "month",
+      "average",
+      "amount"
+    ],
+    "properties": {
+      "month": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 12
+      },
+      "average": {
+        "type": "number"
+      },
+      "amount": {
+        "type": "integer",
+        "minimum": 0
+      }
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Postcode lookup",
+  "type": "object",
+  "required": ["street", "house_number", "city", "state", "country", "postcode"],
+  "properties": {
+    "street":       { "type": "string", "minLength": 1 },
+    "house_number": { "type": "string", "minLength": 1 },
+    "city":         { "type": "string", "minLength": 1 },
+    "state":        { "type": "string" },
+    "country":      { "type": "string", "minLength": 2 },
+    "postcode":     { "type": "string", "minLength": 1 }
+  }
+}

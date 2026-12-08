@@ -1,0 +1,32 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Invoice",
+  "type": "object",
+  "required": ["id", "invoice_number", "invoice_date", "status", "total", "billing_street", "billing_city",
+               "billing_country", "billing_postal_code", "invoicelines"],
+  "properties": {
+    "id":                  { "type": "string", "minLength": 1 },
+    "invoice_number":      { "type": "string", "pattern": "^INV-[0-9]+$" },
+    "invoice_date":        { "type": "string" },
+    "status":              { "enum": ["AWAITING_FULFILLMENT", "ON_HOLD", "AWAITING_SHIPMENT", "SHIPPED", "COMPLETED"] },
+    "status_message":      { "type": ["string", "null"] },
+    "total":               { "type": "number", "minimum": 0 },
+    "billing_street":      { "type": "string", "maxLength": 70 },
+    "billing_city":        { "type": "string", "maxLength": 40 },
+    "billing_state":       { "type": ["string", "null"] },
+    "billing_country":     { "type": "string" },
+    "billing_postal_code": { "type": "string", "maxLength": 10 },
+    "invoicelines": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["product_id", "quantity", "unit_price"],
+        "properties": {
+          "product_id": { "type": "string" },
+          "quantity":   { "type": "integer", "minimum": 1 },
+          "unit_price": { "type": "number" }
+        }
+      }
+    }
+  }
+}

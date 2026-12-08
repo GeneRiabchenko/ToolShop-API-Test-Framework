@@ -1,0 +1,11 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "BrandResponse",
+  "type": "object",
+  "required": ["id", "name", "slug"],
+  "properties": {
+    "id":   { "type": "string", "minLength": 1 },
+    "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "slug": { "type": "string", "pattern": "^[A-Za-z0-9_-]+$" }
+  }
+}

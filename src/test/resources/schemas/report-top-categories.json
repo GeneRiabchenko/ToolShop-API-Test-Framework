@@ -1,0 +1,23 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Top 10 best selling categories",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": [
+      "category_name",
+      "total_earned"
+    ],
+    "properties": {
+      "category_name": {
+        "type": "string"
+      },
+      "total_earned": {
+        "type": [
+          "number",
+          "string"
+        ]
+      }
+    }
+  }
+}

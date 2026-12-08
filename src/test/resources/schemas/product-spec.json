@@ -1,0 +1,13 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Product spec",
+  "type": "object",
+  "required": ["id", "product_id", "spec_name", "spec_value"],
+  "properties": {
+    "id":         { "type": "string", "minLength": 1 },
+    "product_id": { "type": "string", "minLength": 1 },
+    "spec_name":  { "type": "string", "minLength": 1, "maxLength": 100 },
+    "spec_value": { "type": "string", "minLength": 1, "maxLength": 255 },
+    "spec_unit":  { "type": ["string", "null"], "maxLength": 30 }
+  }
+}

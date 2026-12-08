@@ -1,0 +1,23 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Total sales per country",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": [
+      "total_sales",
+      "billing_country"
+    ],
+    "properties": {
+      "total_sales": {
+        "type": [
+          "number",
+          "string"
+        ]
+      },
+      "billing_country": {
+        "type": "string"
+      }
+    }
+  }
+}

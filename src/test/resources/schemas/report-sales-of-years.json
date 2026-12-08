@@ -1,0 +1,20 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Total sales of years",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": [
+      "year",
+      "total"
+    ],
+    "properties": {
+      "year": {
+        "type": "integer"
+      },
+      "total": {
+        "type": "number"
+      }
+    }
+  }
+}

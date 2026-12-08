@@ -1,0 +1,15 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Category list",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": ["id", "name", "slug", "parent_id"],
+    "properties": {
+      "id":        { "type": "string", "minLength": 1 },
+      "name":      { "type": "string", "minLength": 1, "maxLength": 120 },
+      "slug":      { "type": "string", "minLength": 1 },
+      "parent_id": { "type": ["string", "null"] }
+    }
+  }
+}

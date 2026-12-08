@@ -1,0 +1,27 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Average sales per week",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": [
+      "week",
+      "average",
+      "amount"
+    ],
+    "properties": {
+      "week": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 53
+      },
+      "average": {
+        "type": "number"
+      },
+      "amount": {
+        "type": "integer",
+        "minimum": 0
+      }
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "User",
+  "type": "object",
+  "required": ["id", "first_name", "last_name", "email", "address"],
+  "not": { "anyOf": [ { "required": ["password"] } ] },
+  "properties": {
+    "id":         { "type": "string", "minLength": 1 },
+    "first_name": { "type": "string", "maxLength": 40 },
+    "last_name":  { "type": "string", "maxLength": 20 },
+    "email":      { "type": "string", "maxLength": 256 },
+    "phone":      { "type": ["string", "null"], "maxLength": 24 },
+    "dob":        { "type": ["string", "null"] },
+    "address": {
+      "type": "object",
+      "properties": {
+        "street":       { "type": ["string", "null"], "maxLength": 70 },
+        "house_number": { "type": ["string", "null"], "maxLength": 10 },
+        "city":         { "type": ["string", "null"], "maxLength": 40 },
+        "state":        { "type": ["string", "null"], "maxLength": 40 },
+        "country":      { "type": ["string", "null"], "maxLength": 40 },
+        "postal_code":  { "type": ["string", "null"], "maxLength": 10 }
+      }
+    }
+  }
+}

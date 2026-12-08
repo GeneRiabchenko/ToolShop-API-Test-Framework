@@ -1,0 +1,10 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "TOTP setup",
+  "type": "object",
+  "required": ["secret", "qrCodeUrl"],
+  "properties": {
+    "secret":    { "type": "string", "pattern": "^[A-Z2-7]{16,}$" },
+    "qrCodeUrl": { "type": "string", "pattern": "^otpauth://totp/.*secret=[A-Z2-7]+.*algorithm=SHA1&digits=6&period=30" }
+  }
+}

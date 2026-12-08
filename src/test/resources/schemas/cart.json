@@ -1,0 +1,35 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Cart",
+  "type": "object",
+  "required": ["id", "cart_items"],
+  "properties": {
+    "id": { "type": "string", "minLength": 1 },
+    "additional_discount_percentage": { "type": ["number", "string", "null"] },
+    "lat": { "type": ["number", "string", "null"] },
+    "lng": { "type": ["number", "string", "null"] },
+    "cart_items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "quantity", "cart_id", "product_id", "product"],
+        "properties": {
+          "id":         { "type": "string" },
+          "quantity":   { "type": "integer", "minimum": 1 },
+          "cart_id":    { "type": "string" },
+          "product_id": { "type": "string" },
+          "discount_percentage": { "type": ["number", "string", "null"] },
+          "product": {
+            "type": "object",
+            "required": ["id", "name", "price"],
+            "properties": {
+              "id":    { "type": "string" },
+              "name":  { "type": "string" },
+              "price": { "type": "number" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

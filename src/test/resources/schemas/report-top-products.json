@@ -1,0 +1,21 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Top 10 purchased products",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": [
+      "name",
+      "count"
+    ],
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "count": {
+        "type": "integer",
+        "minimum": 0
+      }
+    }
+  }
+}

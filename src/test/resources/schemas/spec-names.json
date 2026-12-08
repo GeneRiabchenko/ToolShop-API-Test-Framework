@@ -1,0 +1,14 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Spec names with values",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": ["name", "values", "unit"],
+    "properties": {
+      "name":   { "type": "string", "minLength": 1 },
+      "values": { "type": "array", "items": { "type": "string" } },
+      "unit":   { "type": ["string", "null"] }
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Image list",
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "required": ["id", "by_name", "by_url", "source_name", "source_url", "file_name", "title"],
+    "properties": {
+      "id":          { "type": "string", "minLength": 1 },
+      "by_name":     { "type": "string" },
+      "by_url":      { "type": "string" },
+      "source_name": { "type": "string" },
+      "source_url":  { "type": "string" },
+      "file_name":   { "type": "string", "minLength": 1 },
+      "title":       { "type": "string" }
+    }
+  }
+}
