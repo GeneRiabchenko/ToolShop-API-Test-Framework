@@ -19,6 +19,7 @@
         <allure.version>3.1.1</allure.version>
         <aspectj.version>1.9.27</aspectj.version>
         <datafaker.version>2.7.0</datafaker.version>
+        <pdfbox.version>3.0.8</pdfbox.version>
         <wiremock.version>3.13.2</wiremock.version>
 
         <surefire.version>3.6.1</surefire.version>
@@ -95,6 +96,13 @@
             <groupId>net.datafaker</groupId>
             <artifactId>datafaker</artifactId>
             <version>${datafaker.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- reads the text of downloaded invoice PDFs -->
+        <dependency>
+            <groupId>org.apache.pdfbox</groupId>
+            <artifactId>pdfbox</artifactId>
+            <version>${pdfbox.version}</version>
             <scope>test</scope>
         </dependency>
         <!-- local mock server for scenarios the real API cannot produce (standalone = shaded, no conflicts) -->

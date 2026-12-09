@@ -29,8 +29,9 @@ Every category is covered on three levels:
 | Cart | create, add, quantity, remove, delete | schema, quantity 1..99 on add and update, invalid product, 404 | — (public) |
 | Favorite | add, read, list, delete | schema, duplicate 409, product validation, **IDOR** | ✅ |
 | User | register, me, PATCH/PUT own profile, change password, admin delete | schema, 9 fields by spec limits, email 256, password rules, duplicate email, **IDOR** | ✅ |
+| Login and session | refresh, logout, login after logout, other sessions survive logout | unknown email, missing fields, lockout after 3 wrong passwords (423), counter reset, admin unlock | ✅ |
 | TOTP | setup, enable with a real code | wrong / malformed codes, setup twice, restricted token after login | ✅ |
-| Invoice | checkout, list, search, PUT/PATCH, admin status, guest checkout | schema, `billing_street` 1..70, `status_message` 5..50, enums, address check, **IDOR** | ✅ |
+| Invoice | checkout, list, search, PUT/PATCH, admin status, guest checkout, PDF download and content | schema, `billing_street` 1..70, `status_message` 5..50, enums, address check, **IDOR** | ✅ |
 | Payment | 4 methods with dummy details; credit card on a mock server | schema, required details per method, card format; mock: declined card, outage, slow and broken responses | — (public) |
 | Contact | guest and customer messages, admin reply and status, attachment | schema, `subject` 1..120, `message` 1..250, `name`, **IDOR** | ✅ |
 | Postcode | lookup | schema, stable result, required params, format | — (public) |
@@ -72,6 +73,7 @@ mvn test -Dgroups=known-issue
 | A customer searches all users via `/users/search` | 403 (like `/users`) | 200 with email, phone, address of every user |
 | A duplicate email on profile update returns the raw SQL error | neutral 409/422 | SQL text, database name and host |
 | IDOR: another user changes the status of an invoice | 403/404 | 200, status changed |
+| IDOR: another user downloads a rendered invoice PDF | 403/404 | 200 with the owner's PDF |
 | IDOR: another user replies to a contact message and changes its status | 403/404 | 201/200 |
 
 ### Known issues (`known-issue`)
