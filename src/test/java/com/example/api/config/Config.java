@@ -13,20 +13,27 @@ import java.util.Map;
 /**
  * Environment settings. Values come from -D system properties, environment variables
  * or a local .env file, so the same code runs against any environment without changes.
- * Example: mvn test -DbaseUrl=http://localhost:8091
+ * The default target is the Toolshop API in Docker (docker/docker-compose.yml) on http://localhost:8091;
+ * the public demo API is used with mvn test -Ppublic or -DbaseUrl=https://api.practicesoftwaretesting.com.
  */
 public final class Config {
 
     private static final Path DOT_ENV = Path.of(".env");
     private static final Map<String, String> DOT_ENV_VALUES = readDotEnv();
 
+    public static final String LOCAL_URL = "http://localhost:8091";
+
     private Config() {
     }
 
+    /** -DbaseUrl, then BASE_URL (environment variable or .env), then the local Docker API. */
     public static String baseUrl() {
         String value = System.getProperty("baseUrl");
         // CI passes an empty value when no URL is configured
-        return value == null || value.isBlank() ? "https://api.practicesoftwaretesting.com" : value;
+        if (value == null || value.isBlank()) {
+            value = value("BASE_URL");
+        }
+        return value == null ? LOCAL_URL : value.replaceAll("/+$", "");
     }
 
     // credentials come from environment variables (CI secrets) or a local .env file, never from the repository
