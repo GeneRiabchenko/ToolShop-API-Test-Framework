@@ -15,9 +15,8 @@ import static com.example.api.config.Role.ADMIN;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
-import static org.junit.jupiter.api.Assertions.assertAll;
+import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 
 /** Level 1: the main positive flow — create, read, update and delete a category. */
 @Story("Category CRUD")
@@ -32,11 +31,11 @@ class CategoryCrudTest extends BaseCategoriesTest {
         Category created = createCategory(request);
         Category fetched = fetch(created.id());
 
-        assertAll(
-            () -> assertEquals(request.name(), fetched.name()),
-            () -> assertEquals(request.slug(), fetched.slug()),
-            () -> assertNull(fetched.parentId())
-        );
+        assertSoftly(softly -> {
+            softly.assertThat(fetched.name()).as("name").isEqualTo(request.name());
+            softly.assertThat(fetched.slug()).as("slug").isEqualTo(request.slug());
+            softly.assertThat(fetched.parentId()).as("parent_id").isNull();
+        });
     }
 
     @Test

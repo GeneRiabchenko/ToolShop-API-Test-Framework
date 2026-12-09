@@ -17,7 +17,7 @@ import static com.example.api.config.Role.ADMIN;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.hasItem;
-import static org.junit.jupiter.api.Assertions.assertAll;
+import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /** Level 1: create, read, update and delete a product. */
@@ -33,15 +33,15 @@ class ProductCrudTest extends BaseProductsTest {
         Product created = createProduct(request);
         Product fetched = fetch(created.id());
 
-        assertAll(
-            () -> assertEquals(request.name(), fetched.name()),
-            () -> assertEquals(request.description(), fetched.description()),
-            () -> assertEquals(0, request.price().compareTo(fetched.price())),
-            () -> assertEquals(request.co2Rating(), fetched.co2Rating()),
-            () -> assertEquals(brand.id(), fetched.brand().id()),
-            () -> assertEquals(category.id(), fetched.category().id()),
-            () -> assertEquals(imageId, fetched.productImage().id())
-        );
+        assertSoftly(softly -> {
+            softly.assertThat(fetched.name()).as("name").isEqualTo(request.name());
+            softly.assertThat(fetched.description()).as("description").isEqualTo(request.description());
+            softly.assertThat(fetched.price()).as("price").isEqualByComparingTo(request.price());
+            softly.assertThat(fetched.co2Rating()).as("co2_rating").isEqualTo(request.co2Rating());
+            softly.assertThat(fetched.brand().id()).as("brand").isEqualTo(brand.id());
+            softly.assertThat(fetched.category().id()).as("category").isEqualTo(category.id());
+            softly.assertThat(fetched.productImage().id()).as("product_image").isEqualTo(imageId);
+        });
     }
 
     @Test

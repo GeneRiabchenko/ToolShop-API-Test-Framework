@@ -8,6 +8,7 @@ import com.example.api.specs.Specs;
 import io.qameta.allure.Description;
 import io.qameta.allure.Severity;
 import io.qameta.allure.SeverityLevel;
+import io.qameta.allure.Step;
 import io.qameta.allure.Story;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -15,12 +16,17 @@ import org.junit.jupiter.api.Test;
 import java.util.Map;
 
 import static com.example.api.config.Role.ADMIN;
+import static io.restassured.module.jsv.JsonSchemaValidator.matchesJsonSchemaInClasspath;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.notNullValue;
 
 /**
- * Login failures and account lockout. A customer account is locked after
- * {@value #MAX_FAILED_ATTEMPTS} wrong passwords in a row; a successful login resets the counter.
+ * POST /users/login: a token on success (level 1), wrong credentials and account lockout (level 2).
+ * Each test registers its own user (deleted after the test by {@link BaseUsersTest}), because failed logins
+ * change the account.
+ * <p>
+ * A customer account is locked after {@value #MAX_FAILED_ATTEMPTS} wrong passwords in a row;
+ * a successful login resets the counter.
  * Admin accounts are never locked, and the tests never send wrong passwords for the shared accounts.
  */
 @Story("Login")
@@ -30,12 +36,27 @@ class LoginTest extends BaseUsersTest {
     private static final String WRONG_PASSWORD = "Wrong1!pass";
     private static final String LOCKED = "Account locked, too many failed attempts. Please contact the administrator.";
 
+    @Step("Log in {times} times with a wrong password")
     private void failLogin(TestUser user, int times) {
         for (int i = 0; i < times; i++) {
             users.login(new LoginRequest(user.email(), WRONG_PASSWORD))
                 .then().statusCode(401).body("error", equalTo("Unauthorized"));
         }
     }
+
+    // ---- Level 1 ----
+
+    @Test
+    @Severity(SeverityLevel.BLOCKER)
+    @DisplayName("Login returns a bearer token that matches the contract")
+    void loginReturnsToken() {
+        TestUser user = registerValid();
+
+        users.login(user.credentials()).then().spec(Specs.ok())
+            .body(matchesJsonSchemaInClasspath("schemas/token.json"));
+    }
+
+    // ---- Level 2 ----
 
     @Test
     @Severity(SeverityLevel.CRITICAL)

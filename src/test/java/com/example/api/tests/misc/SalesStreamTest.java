@@ -21,9 +21,8 @@ import java.util.List;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.containsString;
-import static org.junit.jupiter.api.Assertions.assertAll;
+import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * GET /sales-stream: a public Server-Sent Events feed that ends after "limit" sales.
@@ -72,12 +71,14 @@ class SalesStreamTest extends BaseApiTest {
             running = running.add(amount);
             int index = i;
             BigDecimal total = running;
-            assertAll("sale " + (i + 1),
-                () -> assertEquals(index + 1, sale.getInt("seq")),
-                () -> assertEquals(0, expected.compareTo(amount)),
-                () -> assertEquals(0, total.compareTo(new BigDecimal(sale.getString("running_total")))),
-                () -> assertTrue(sale.getInt("quantity") >= 1)
-            );
+            String name = "sale " + (i + 1) + " ";
+            assertSoftly(softly -> {
+                softly.assertThat(sale.getInt("seq")).as(name + "seq").isEqualTo(index + 1);
+                softly.assertThat(amount).as(name + "amount = price × quantity").isEqualByComparingTo(expected);
+                softly.assertThat(new BigDecimal(sale.getString("running_total"))).as(name + "running_total")
+                    .isEqualByComparingTo(total);
+                softly.assertThat(sale.getInt("quantity")).as(name + "quantity").isGreaterThanOrEqualTo(1);
+            });
         }
     }
 

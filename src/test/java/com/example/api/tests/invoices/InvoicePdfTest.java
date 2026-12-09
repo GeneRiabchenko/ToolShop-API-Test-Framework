@@ -1,17 +1,13 @@
 package com.example.api.tests.invoices;
 
-import com.example.api.clients.ProductsClient;
 import com.example.api.models.Invoice;
-import com.example.api.models.InvoiceRequest;
 import com.example.api.specs.Specs;
 import io.qameta.allure.Allure;
 import io.qameta.allure.AttachmentOptions;
 import io.qameta.allure.Description;
 import io.qameta.allure.Severity;
 import io.qameta.allure.SeverityLevel;
-import io.qameta.allure.Step;
 import io.qameta.allure.Story;
-import io.restassured.response.Response;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.text.PDFTextStripper;
@@ -24,72 +20,55 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
-import java.time.Duration;
-import java.time.Instant;
 import java.util.Arrays;
 import java.util.Locale;
 
+import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.startsWith;
-import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.fail;
 
 /**
- * The server renders an invoice PDF in the background: a scheduled job picks up new invoices every minute
- * and a queue worker renders them, so the PDF is usually ready 1-2 minutes after checkout.
- * One invoice is created for the class and the tests wait for its PDF once.
+ * Level 1 and 2 for the invoice PDF: one invoice is created for the class and the tests wait for its PDF once
+ * (about 1-3 minutes, see {@link BaseInvoicesTest#waitForPdf}).
+ * <p>
+ * Note: invoices cannot be deleted through the API, so every run leaves the owner and one invoice on the server.
  */
 @Story("Invoice PDF")
 class InvoicePdfTest extends BaseInvoicesTest {
 
-    private static final Duration PDF_TIMEOUT = Duration.ofMinutes(4);
-    private static final Duration POLL_INTERVAL = Duration.ofSeconds(10);
-
     private Invoice invoice;
-    private String productName;
 
     @BeforeAll
-    void createInvoiceAndWaitForPdf() throws InterruptedException {
-        invoice = invoicesOf(owner).create(InvoiceRequest.cashOnDelivery(filledCart()))
-            .then().statusCode(201).extract().as(Invoice.class);
-        productName = new ProductsClient(Specs.anonymous()).getById(productId)
-            .then().spec(Specs.ok()).extract().path("name");
+    void ownerBuysSomethingAndPdfIsRendered() {
+        invoice = createInvoice();
         waitForPdf(invoice.invoiceNumber());
     }
 
-    @Step("Wait until the PDF of invoice {invoiceNumber} is COMPLETED")
-    private void waitForPdf(String invoiceNumber) throws InterruptedException {
-        Instant deadline = Instant.now().plus(PDF_TIMEOUT);
-        String status = null;
-        while (Instant.now().isBefore(deadline)) {
-            Response response = invoicesOf(owner).pdfStatus(invoiceNumber);
-            status = response.path("status");
-            if ("COMPLETED".equals(status)) {
-                return;
-            }
-            Thread.sleep(POLL_INTERVAL.toMillis());
-        }
-        fail("PDF of " + invoiceNumber + " was not ready after " + PDF_TIMEOUT + ", last status: " + status);
+    private byte[] download() {
+        return invoicesOf(owner).pdf(invoice.invoiceNumber()).then().statusCode(200).extract().asByteArray();
     }
 
+    /** PDF text with single spaces: table cells may wrap. */
     private static String text(byte[] pdf) throws IOException {
         try (PDDocument document = Loader.loadPDF(pdf)) {
-            // table cells may wrap: compare against text with single spaces
             return new PDFTextStripper().getText(document).replaceAll("\\s+", " ");
         }
     }
 
+    /** Amount as the invoice template prints it, e.g. $1,234.50 */
     private static String money(BigDecimal amount) {
         return "$" + String.format(Locale.US, "%,.2f", amount);
     }
 
+    // ---- Level 1 ----
+
     @Test
     @Severity(SeverityLevel.NORMAL)
-    @DisplayName("PDF status of a rendered invoice is COMPLETED with 200")
+    @DisplayName("PDF status of a rendered invoice is COMPLETED")
     void statusIsCompleted() {
         invoicesOf(owner).pdfStatus(invoice.invoiceNumber())
             .then().spec(Specs.ok()).body("status", equalTo("COMPLETED"));
@@ -102,7 +81,8 @@ class InvoicePdfTest extends BaseInvoicesTest {
         byte[] pdf = invoicesOf(owner).pdf(invoice.invoiceNumber())
             .then().statusCode(200)
             .contentType(startsWith("application/pdf"))
-            .header("Content-Disposition", allOf(startsWith("attachment"), containsString(invoice.invoiceNumber() + ".pdf")))
+            .header("Content-Disposition",
+                allOf(startsWith("attachment"), containsString(invoice.invoiceNumber() + ".pdf")))
             .extract().asByteArray();
         Allure.attachment(invoice.invoiceNumber() + ".pdf", "application/pdf",
             new ByteArrayInputStream(pdf), AttachmentOptions.withFileExtension("pdf"));
@@ -114,6 +94,8 @@ class InvoicePdfTest extends BaseInvoicesTest {
         }
     }
 
+    // ---- Level 2 ----
+
     @Test
     @Severity(SeverityLevel.CRITICAL)
     @Description("The PDF text is compared with the invoice from the API: number, billing address, "
@@ -121,21 +103,19 @@ class InvoicePdfTest extends BaseInvoicesTest {
     @DisplayName("The PDF shows the invoice number, billing address, product line and total")
     void pdfMatchesInvoice() throws IOException {
         Invoice actual = invoicesOf(owner).get(invoice.id()).then().spec(Specs.ok()).extract().as(Invoice.class);
-        String text = text(invoicesOf(owner).pdf(invoice.invoiceNumber())
-            .then().statusCode(200).extract().asByteArray());
+        String text = text(download());
         Allure.attachment("PDF text", text);
 
-        BigDecimal lineTotal = productPrice.multiply(BigDecimal.valueOf(QUANTITY));
-        assertAll(
-            () -> assertTrue(text.contains("Invoice Number " + invoice.invoiceNumber()), "invoice number"),
-            () -> assertTrue(text.contains("Main street 1"), "billing street"),
-            () -> assertTrue(text.contains("1017CG"), "billing postcode"),
-            () -> assertTrue(text.contains(actual.billingCity()), "billing city"),
-            () -> assertTrue(text.contains(productName), "product name"),
-            () -> assertTrue(text.contains(QUANTITY + " " + productName), "product quantity"),
-            () -> assertTrue(text.contains(money(lineTotal)), "line total " + money(lineTotal)),
-            () -> assertTrue(text.contains("Total " + money(actual.total())), "invoice total " + money(actual.total()))
-        );
+        String lineTotal = money(productPrice.multiply(BigDecimal.valueOf(QUANTITY)));
+        assertSoftly(softly -> {
+            softly.assertThat(text).as("invoice number").contains("Invoice Number " + invoice.invoiceNumber());
+            softly.assertThat(text).as("billing street").contains("Main street 1");
+            softly.assertThat(text).as("billing postcode").contains("1017CG");
+            softly.assertThat(text).as("billing city").contains(actual.billingCity());
+            softly.assertThat(text).as("quantity and product name").contains(QUANTITY + " " + productName);
+            softly.assertThat(text).as("line total").contains(lineTotal);
+            softly.assertThat(text).as("invoice total").contains("Total " + money(actual.total()));
+        });
     }
 
     @Test
