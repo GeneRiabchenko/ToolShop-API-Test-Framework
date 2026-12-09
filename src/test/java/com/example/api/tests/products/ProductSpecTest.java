@@ -26,7 +26,7 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.empty;
-import static org.junit.jupiter.api.Assertions.assertAll;
+import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /** Product specs: level 1 CRUD and level 2 validation. Writing specs needs a token (admin here). */
@@ -64,12 +64,12 @@ class ProductSpecTest extends BaseProductsTest {
         Product product = createProduct();
 
         ProductSpec added = addSpec(product.id(), new ProductSpecRequest("Weight", "1.5", "kg"));
-        assertAll(
-            () -> assertEquals(product.id(), added.productId()),
-            () -> assertEquals("Weight", added.specName()),
-            () -> assertEquals("1.5", added.specValue()),
-            () -> assertEquals("kg", added.specUnit())
-        );
+        assertSoftly(softly -> {
+            softly.assertThat(added.productId()).as("product_id").isEqualTo(product.id());
+            softly.assertThat(added.specName()).as("spec_name").isEqualTo("Weight");
+            softly.assertThat(added.specValue()).as("spec_value").isEqualTo("1.5");
+            softly.assertThat(added.specUnit()).as("spec_unit").isEqualTo("kg");
+        });
 
         products.getSpecs(product.id()).then().spec(Specs.ok()).body("id", hasItem(added.id()));
         assertEquals(added, products.getSpec(product.id(), added.id())

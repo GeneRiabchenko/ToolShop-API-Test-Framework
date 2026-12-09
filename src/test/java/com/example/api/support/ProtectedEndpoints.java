@@ -58,6 +58,7 @@ public final class ProtectedEndpoints {
         return Stream.of(
             get("/users"),
             get("/users/me"),
+            get("/users/logout"),
             get("/users/search?q=a"),
             post("/users/change-password", body("current_password", "x", "new_password", "y",
                 "new_password_confirmation", "y")),

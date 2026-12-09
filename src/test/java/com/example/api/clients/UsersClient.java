@@ -1,9 +1,12 @@
 package com.example.api.clients;
 
+import com.example.api.models.LoginRequest;
 import com.example.api.models.UserRequest;
 import io.qameta.allure.Step;
 import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
+
+import java.util.Map;
 
 import static io.restassured.RestAssured.given;
 
@@ -16,6 +19,21 @@ public class UsersClient {
 
     public UsersClient(RequestSpecification spec) {
         this.spec = spec;
+    }
+
+    @Step("Log in")
+    public Response login(LoginRequest credentials) {
+        return given().spec(spec).body(credentials).when().post("/users/login");
+    }
+
+    @Step("Log out (invalidate the token)")
+    public Response logout() {
+        return given().spec(spec).when().get("/users/logout");
+    }
+
+    @Step("Refresh the token")
+    public Response refresh() {
+        return given().spec(spec).when().get("/users/refresh");
     }
 
     @Step("Get current user")
@@ -45,6 +63,11 @@ public class UsersClient {
 
     @Step("Partially update user {userId}")
     public Response patch(String userId, UserRequest body) {
+        return given().spec(spec).pathParam("userId", userId).body(body).when().patch(USER);
+    }
+
+    @Step("Partially update user {userId} with raw fields")
+    public Response patch(String userId, Map<String, ?> body) {
         return given().spec(spec).pathParam("userId", userId).body(body).when().patch(USER);
     }
 

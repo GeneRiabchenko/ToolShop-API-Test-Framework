@@ -19,6 +19,9 @@
         <allure.version>3.1.1</allure.version>
         <aspectj.version>1.9.27</aspectj.version>
         <datafaker.version>2.7.0</datafaker.version>
+        <pdfbox.version>3.0.8</pdfbox.version>
+        <awaitility.version>4.4.0</awaitility.version>
+        <assertj.version>3.27.7</assertj.version>
         <wiremock.version>3.13.2</wiremock.version>
 
         <surefire.version>3.6.1</surefire.version>
@@ -95,6 +98,27 @@
             <groupId>net.datafaker</groupId>
             <artifactId>datafaker</artifactId>
             <version>${datafaker.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- reads the text of downloaded invoice PDFs -->
+        <dependency>
+            <groupId>org.apache.pdfbox</groupId>
+            <artifactId>pdfbox</artifactId>
+            <version>${pdfbox.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- soft assertions: check every field and report all mismatches at once -->
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <version>${assertj.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- waits for asynchronous server work (e.g. invoice PDF rendering) without Thread.sleep -->
+        <dependency>
+            <groupId>org.awaitility</groupId>
+            <artifactId>awaitility</artifactId>
+            <version>${awaitility.version}</version>
             <scope>test</scope>
         </dependency>
         <!-- local mock server for scenarios the real API cannot produce (standalone = shaded, no conflicts) -->

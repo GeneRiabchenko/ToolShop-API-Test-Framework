@@ -21,9 +21,8 @@ import static org.junit.jupiter.api.Named.named;
 import static io.restassured.module.jsv.JsonSchemaValidator.matchesJsonSchemaInClasspath;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.notNullValue;
-import static org.junit.jupiter.api.Assertions.assertAll;
+import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 @Story("Create brand")
 class CreateBrandTest extends BaseBrandsTest {
@@ -44,11 +43,11 @@ class CreateBrandTest extends BaseBrandsTest {
             .then().spec(Specs.ok())
             .extract().as(Brand.class);
 
-        assertAll(
-            () -> assertNotNull(created.id()),
-            () -> assertEquals(request.name(), fetched.name()),
-            () -> assertEquals(request.slug(), fetched.slug())
-        );
+        assertSoftly(softly -> {
+            softly.assertThat(created.id()).as("id").isNotNull();
+            softly.assertThat(fetched.name()).as("name").isEqualTo(request.name());
+            softly.assertThat(fetched.slug()).as("slug").isEqualTo(request.slug());
+        });
     }
 
     @Test
