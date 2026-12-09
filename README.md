@@ -215,5 +215,24 @@ That server's accounts come from secrets (Settings → Secrets and variables →
 | Secret   | `CUSTOMER_EMAIL`    | customer account email                                   |
 | Secret   | `CUSTOMER_PASSWORD` | customer account password                                |
 
+### Quality gate
+
+Every test has an Allure `@Severity` (rules in [CLAUDE.md](CLAUDE.md#severity-and-the-quality-gate)).
+The tests step itself never fails the job; after the report is built, the **Quality gate** step runs
+`allure quality-gate` with [`allurerc.mjs`](allurerc.mjs):
+
+- a failed or broken **BLOCKER** or **CRITICAL** test fails the job;
+- NORMAL, MINOR and TRIVIAL failures are visible in the report (and in the tests step log) but do not block;
+- a run without any results (compile error, crash) fails too;
+- a test that failed and then passed on Surefire's retry counts as passed.
+
+The same check locally:
+
+```bash
+mvn test -Dmaven.test.failure.ignore=true
+mvn allure:report
+.allure/bin/allure quality-gate target/allure-results --config allurerc.mjs
+```
+
 To publish the report: Settings → Pages → Source: **GitHub Actions**.
 The report is also available as the `allure-report` artifact of every run.

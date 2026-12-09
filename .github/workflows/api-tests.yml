@@ -40,7 +40,7 @@ jobs:
 
       - name: Run API tests
         id: tests
-        continue-on-error: true   # build the report even if tests fail
+        continue-on-error: true   # build the report even if tests fail; the quality gate decides
         env:
           # empty when running against Docker: .env (seeded accounts) is used then
           ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
@@ -72,9 +72,12 @@ jobs:
         with:
           path: target/site/allure-maven-plugin
 
-      - name: Fail job if tests failed
-        if: steps.tests.outcome == 'failure'
-        run: exit 1
+      # Quality gate (allurerc.mjs): the job fails only if a BLOCKER or CRITICAL test failed
+      # (or no results were written). NORMAL / MINOR / TRIVIAL failures stay visible in the
+      # report and in the "Run API tests" step, but do not block the build.
+      - name: Quality gate (blocker / critical)
+        if: always()
+        run: .allure/bin/allure quality-gate target/allure-results --config allurerc.mjs
 
   publish-report:
     needs: test

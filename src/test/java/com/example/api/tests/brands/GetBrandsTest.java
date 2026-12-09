@@ -3,6 +3,8 @@ package com.example.api.tests.brands;
 import com.example.api.data.BrandData;
 import com.example.api.models.Brand;
 import com.example.api.specs.Specs;
+import io.qameta.allure.Severity;
+import io.qameta.allure.SeverityLevel;
 import io.qameta.allure.Story;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -23,6 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class GetBrandsTest extends BaseBrandsTest {
 
     @Test
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("GET /brands returns a non-empty list that matches the contract")
     void allBrandsMatchContract() {
         brands.getAll()
@@ -32,6 +35,7 @@ class GetBrandsTest extends BaseBrandsTest {
     }
 
     @Test
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("A created brand appears in GET /brands")
     void createdBrandIsListed() {
         Brand brand = createBrand();
@@ -42,6 +46,7 @@ class GetBrandsTest extends BaseBrandsTest {
     }
 
     @Test
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("GET /brands/{id} returns the requested brand")
     void brandCanBeFetchedById() {
         Brand created = createBrand();
@@ -55,6 +60,7 @@ class GetBrandsTest extends BaseBrandsTest {
     }
 
     @Test
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("GET /brands/{id} for an unknown id returns 404")
     void unknownBrandReturns404() {
         brands.getById("does-not-exist-" + BrandData.uniqueSlug())
@@ -64,6 +70,7 @@ class GetBrandsTest extends BaseBrandsTest {
     }
 
     @Test
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("Search finds a brand by part of its name")
     void searchFindsBrandByName() {
         Brand brand = createBrand();
@@ -77,6 +84,7 @@ class GetBrandsTest extends BaseBrandsTest {
     }
 
     @Test
+    @Severity(SeverityLevel.MINOR)
     @DisplayName("Search with no matches returns an empty list")
     void searchWithoutMatchesReturnsEmptyList() {
         // a single random token: search splits the query into words, so "brand-..." would match "Brand"
@@ -86,6 +94,7 @@ class GetBrandsTest extends BaseBrandsTest {
     }
 
     @Test
+    @Severity(SeverityLevel.TRIVIAL)
     @DisplayName("DELETE on the brands collection returns 405")
     void deleteOnCollectionIsNotAllowed() {
         brands.deleteAll()

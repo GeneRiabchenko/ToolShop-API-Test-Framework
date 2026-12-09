@@ -105,6 +105,7 @@ class ProductCrudTest extends BaseProductsTest {
     }
 
     @Test
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("Related products of a product are returned")
     void relatedProducts() {
         Product product = createProduct();

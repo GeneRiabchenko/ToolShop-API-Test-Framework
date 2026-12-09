@@ -5,6 +5,8 @@ import com.example.api.models.Image;
 import com.example.api.specs.Specs;
 import com.example.api.tests.BaseApiTest;
 import io.qameta.allure.Feature;
+import io.qameta.allure.Severity;
+import io.qameta.allure.SeverityLevel;
 import io.qameta.allure.Story;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -26,6 +28,7 @@ class ImagesTest extends BaseApiTest {
     private final ProductsClient products = new ProductsClient(Specs.anonymous());
 
     @Test
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("GET /images returns a non-empty list that matches the contract")
     void imagesMatchContract() {
         products.images().then().spec(Specs.ok())
@@ -33,6 +36,7 @@ class ImagesTest extends BaseApiTest {
     }
 
     @Test
+    @Severity(SeverityLevel.TRIVIAL)
     @DisplayName("Image ids are unique")
     void imageIdsAreUnique() {
         List<String> ids = products.images().then().spec(Specs.ok()).extract().path("id");
@@ -41,6 +45,7 @@ class ImagesTest extends BaseApiTest {
     }
 
     @Test
+    @Severity(SeverityLevel.MINOR)
     @DisplayName("Every product on the first page uses an image from GET /images")
     void productsUseKnownImages() {
         Set<String> imageIds = products.images().then().spec(Specs.ok())

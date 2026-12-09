@@ -86,6 +86,7 @@ class ProductSpecTest extends BaseProductsTest {
     }
 
     @Test
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("Spec names list is returned and matches the contract")
     void specNames() {
         products.specNames().then().spec(Specs.ok())
@@ -97,6 +98,7 @@ class ProductSpecTest extends BaseProductsTest {
 
     @ParameterizedTest(name = "{0} of {1} characters")
     @MethodSource("validLengthCases")
+    @Severity(SeverityLevel.MINOR)
     @DisplayName("Spec field length inside the limits is accepted")
     void lengthWithinLimitsIsAccepted(Field field, int length) {
         Product product = createProduct();
@@ -113,6 +115,7 @@ class ProductSpecTest extends BaseProductsTest {
 
     @ParameterizedTest(name = "{0} of {1} characters")
     @MethodSource("invalidLengthCases")
+    @Severity(SeverityLevel.MINOR)
     @DisplayName("Spec field length outside the limits is rejected with 422")
     void lengthOutsideLimitsIsRejected(Field field, int length, String message) {
         Product product = createProduct();
@@ -153,6 +156,7 @@ class ProductSpecTest extends BaseProductsTest {
     // ---- Level 2: other rules ----
 
     @Test
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("POST without fields is rejected: spec_name and spec_value are required")
     void requiredFields() {
         Product product = createProduct();
@@ -165,6 +169,7 @@ class ProductSpecTest extends BaseProductsTest {
     }
 
     @Test
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("Unknown spec id returns 404")
     void unknownSpecReturns404() {
         Product product = createProduct();

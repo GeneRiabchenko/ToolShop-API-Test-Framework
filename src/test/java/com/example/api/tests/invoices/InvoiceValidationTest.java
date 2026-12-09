@@ -52,6 +52,7 @@ class InvoiceValidationTest extends BaseInvoicesTest {
 
     @ParameterizedTest(name = "billing_street of {0} characters")
     @MethodSource("validStreetLengths")
+    @Severity(SeverityLevel.MINOR)
     @DisplayName("Billing street inside 1..70 is accepted")
     void streetWithinLimitsIsAccepted(int length) {
         String street = Lengths.text(length);
@@ -62,6 +63,7 @@ class InvoiceValidationTest extends BaseInvoicesTest {
 
     @ParameterizedTest(name = "billing_street of {0} characters")
     @MethodSource("invalidStreetLengths")
+    @Severity(SeverityLevel.MINOR)
     @DisplayName("Billing street outside 1..70 is rejected with 422")
     void streetOutsideLimitsIsRejected(int length, String message) {
         String street = length == 0 ? "" : Lengths.text(length);
@@ -81,6 +83,7 @@ class InvoiceValidationTest extends BaseInvoicesTest {
     }
 
     @Test
+    @Severity(SeverityLevel.MINOR)
     @DisplayName("Billing city over 40 and postal code over 10 characters are rejected")
     void cityAndPostalCodeTooLong() {
         InvoiceRequest r = InvoiceRequest.cashOnDelivery(filledCart());
@@ -96,6 +99,7 @@ class InvoiceValidationTest extends BaseInvoicesTest {
 
     @ParameterizedTest(name = "status_message of {0} characters")
     @ValueSource(ints = {5, 6, 49, 50})
+    @Severity(SeverityLevel.MINOR)
     @DisplayName("Status message inside 5..50 is accepted")
     void statusMessageWithinLimitsIsAccepted(int length) {
         assumeCredentials(ADMIN);
@@ -105,6 +109,7 @@ class InvoiceValidationTest extends BaseInvoicesTest {
 
     @ParameterizedTest(name = "status_message of {0} characters")
     @ValueSource(ints = {4, 51})
+    @Severity(SeverityLevel.MINOR)
     @DisplayName("Status message outside 5..50 is rejected with 422")
     void statusMessageOutsideLimitsIsRejected(int length) {
         assumeCredentials(ADMIN);
@@ -113,6 +118,7 @@ class InvoiceValidationTest extends BaseInvoicesTest {
     }
 
     @Test
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("An unknown status is rejected with 422")
     void unknownStatus() {
         assumeCredentials(ADMIN);
@@ -123,6 +129,7 @@ class InvoiceValidationTest extends BaseInvoicesTest {
     // ---- Other rules ----
 
     @Test
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("An invoice without fields lists the required fields")
     void requiredFields() {
         invoicesOf(owner).create(new InvoiceRequest(null, null, null, null, null, null, null, null))
@@ -134,6 +141,7 @@ class InvoiceValidationTest extends BaseInvoicesTest {
     }
 
     @Test
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("An unknown payment method is rejected with 422")
     void unknownPaymentMethod() {
         InvoiceRequest r = InvoiceRequest.cashOnDelivery(filledCart());
@@ -143,6 +151,7 @@ class InvoiceValidationTest extends BaseInvoicesTest {
     }
 
     @Test
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("A city that does not belong to the country is rejected")
     void cityMustMatchCountry() {
         InvoiceRequest r = InvoiceRequest.cashOnDelivery(filledCart());
@@ -152,6 +161,7 @@ class InvoiceValidationTest extends BaseInvoicesTest {
     }
 
     @Test
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("Unknown cart and unknown invoice return 404")
     void unknownIds() {
         invoicesOf(owner).create(InvoiceRequest.cashOnDelivery(ProtectedEndpoints.ANY_ID)).then().statusCode(404);
@@ -186,6 +196,7 @@ class InvoiceValidationTest extends BaseInvoicesTest {
     @Test
     @Tag("known-issue")
     @Description("payment_method credit-card without payment_details crashes the server (500). Expected: 422.")
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("[KNOWN ISSUE] Credit card without card details returns 500")
     void creditCardWithoutDetailsCausesServerError() {
         InvoiceRequest r = InvoiceRequest.cashOnDelivery(filledCart());

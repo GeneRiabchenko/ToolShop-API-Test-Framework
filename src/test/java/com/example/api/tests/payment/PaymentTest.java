@@ -73,6 +73,7 @@ class PaymentTest extends BaseApiTest {
     @ParameterizedTest(name = "{0}")
     @MethodSource("requiredDetails")
     @Story("Payment validation")
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("Missing payment details are listed per method")
     void detailsAreRequired(String method, List<String> fields) {
         Response response = check(method, Map.of());
@@ -94,6 +95,7 @@ class PaymentTest extends BaseApiTest {
 
     @Test
     @Story("Payment validation")
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("Malformed credit card details are rejected with format errors")
     void malformedCardIsRejected() {
         check("credit-card", Map.of("credit_card_number", "abc", "expiration_date", "13/99",
@@ -120,6 +122,7 @@ class PaymentTest extends BaseApiTest {
     @Tag("known-issue")
     @Story("Payment validation")
     @Description("monthly_installments has no range: 0 and 13 are accepted. Expected: a fixed set (e.g. 3, 6, 9, 12).")
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("[KNOWN ISSUE] Any number of installments is accepted, including 0")
     void installmentsHaveNoRange() {
         check("buy-now-pay-later", Map.of("monthly_installments", "0")).then().statusCode(200);

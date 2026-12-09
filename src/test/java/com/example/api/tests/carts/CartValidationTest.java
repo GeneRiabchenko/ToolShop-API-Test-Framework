@@ -32,6 +32,7 @@ class CartValidationTest extends BaseCartsTest {
     enum Method { ADD, UPDATE }
 
     @Test
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("GET /carts/{id} matches the contract")
     void cartMatchesContract() {
         String cartId = createCart();
@@ -43,6 +44,7 @@ class CartValidationTest extends BaseCartsTest {
 
     @ParameterizedTest(name = "{0} quantity {1}")
     @MethodSource("validQuantities")
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("Quantity inside 1..99 is accepted")
     void quantityWithinLimitsIsAccepted(Method method, int quantity) {
         String cartId = createCart();
@@ -57,6 +59,7 @@ class CartValidationTest extends BaseCartsTest {
 
     @ParameterizedTest(name = "{0} quantity {1}")
     @MethodSource("invalidQuantities")
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("Quantity outside 1..99 is rejected with 422")
     void quantityOutsideLimitsIsRejected(Method method, int quantity, String message) {
         String cartId = createCart();
@@ -84,6 +87,7 @@ class CartValidationTest extends BaseCartsTest {
     }
 
     @Test
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("Adding without fields lists both required fields")
     void requiredFields() {
         carts.addItem(createCart(), new CartItemRequest(null, null))
@@ -94,6 +98,7 @@ class CartValidationTest extends BaseCartsTest {
     }
 
     @Test
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("A quantity that is not an integer is rejected")
     void quantityMustBeInteger() {
         carts.addItem(createCart(), new CartItemRequest(productId, "abc"))
@@ -101,6 +106,7 @@ class CartValidationTest extends BaseCartsTest {
     }
 
     @Test
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("An unknown product is rejected")
     void unknownProduct() {
         carts.addItem(createCart(), new CartItemRequest(ProtectedEndpoints.ANY_ID, 1))
@@ -108,6 +114,7 @@ class CartValidationTest extends BaseCartsTest {
     }
 
     @Test
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("Unknown cart returns 404")
     void unknownCart() {
         carts.get(ProtectedEndpoints.ANY_ID).then().statusCode(404);

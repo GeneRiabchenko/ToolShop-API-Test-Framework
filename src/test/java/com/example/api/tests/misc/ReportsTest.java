@@ -75,6 +75,7 @@ class ReportsTest extends BaseApiTest {
 
     @Test
     @Story("Reports")
+    @Severity(SeverityLevel.MINOR)
     @DisplayName("Top 10 reports return at most 10 rows")
     void topTenHasAtMostTenRows() {
         assumeCredentials(ADMIN);
@@ -84,6 +85,7 @@ class ReportsTest extends BaseApiTest {
 
     @Test
     @Story("Reports")
+    @Severity(SeverityLevel.MINOR)
     @DisplayName("Average per month has 12 months and per week has weeks 1..53")
     void periodsAreComplete() {
         assumeCredentials(ADMIN);
@@ -109,6 +111,7 @@ class ReportsTest extends BaseApiTest {
     @ParameterizedTest(name = "years={0}")
     @ValueSource(ints = {1, 2, 3})
     @Story("Report validation")
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("Total sales of N years returns at most N years, ending with the current year")
     void salesOfYears(int years) {
         assumeCredentials(ADMIN);
@@ -123,6 +126,7 @@ class ReportsTest extends BaseApiTest {
     @Tag("known-issue")
     @Story("Report validation")
     @Description("A non-numeric years parameter crashes the server (500 \"Server Error\"). Expected: 422.")
+    @Severity(SeverityLevel.MINOR)
     @DisplayName("[KNOWN ISSUE] years=abc returns 500")
     void nonNumericYearsCausesServerError() {
         assumeCredentials(ADMIN);

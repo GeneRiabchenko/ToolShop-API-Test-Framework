@@ -58,6 +58,7 @@ public abstract class AuthRequiredTest extends BaseApiTest {
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("protectedEndpoints")
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("Request with a malformed token is rejected with 401")
     void requestWithMalformedToken(Endpoint endpoint) {
         expectUnauthorized(endpoint, Specs.withToken("not.a.jwt"));

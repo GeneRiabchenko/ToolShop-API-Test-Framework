@@ -5,6 +5,8 @@ import com.example.api.data.BrandLimits;
 import com.example.api.models.Brand;
 import com.example.api.models.BrandRequest;
 import com.example.api.specs.Specs;
+import io.qameta.allure.Severity;
+import io.qameta.allure.SeverityLevel;
 import io.qameta.allure.Story;
 import io.restassured.response.Response;
 import org.junit.jupiter.api.DisplayName;
@@ -28,6 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class CreateBrandTest extends BaseBrandsTest {
 
     @Test
+    @Severity(SeverityLevel.BLOCKER)
     @DisplayName("A created brand is returned with an id and can be fetched")
     void brandIsCreated() {
         BrandRequest request = BrandData.uniqueBrand();
@@ -51,6 +54,7 @@ class CreateBrandTest extends BaseBrandsTest {
     }
 
     @Test
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("A duplicate slug is rejected with 409")
     void duplicateSlugIsRejected() {
         Brand existing = createBrand();
@@ -65,6 +69,7 @@ class CreateBrandTest extends BaseBrandsTest {
 
     @ParameterizedTest(name = "name of {0} characters")
     @MethodSource("validLengths")
+    @Severity(SeverityLevel.MINOR)
     @DisplayName("Name length inside the limits is accepted")
     void nameWithinLimitsIsAccepted(int length) {
         String name = BrandData.nameOfLength(length);
@@ -76,6 +81,7 @@ class CreateBrandTest extends BaseBrandsTest {
 
     @ParameterizedTest(name = "slug of {0} characters")
     @MethodSource("validLengths")
+    @Severity(SeverityLevel.MINOR)
     @DisplayName("Slug length inside the limits is accepted")
     void slugWithinLimitsIsAccepted(int length) {
         String slug = BrandData.slugOfLength(length);
@@ -90,6 +96,7 @@ class CreateBrandTest extends BaseBrandsTest {
 
     @ParameterizedTest(name = "{0} of {1} characters")
     @MethodSource("lengthsOutsideLimits")
+    @Severity(SeverityLevel.MINOR)
     @DisplayName("Field length outside the limits is rejected with 422")
     void lengthOutsideLimitsIsRejected(String field, int length, String message) {
         boolean isName = field.equals("name");
@@ -110,6 +117,7 @@ class CreateBrandTest extends BaseBrandsTest {
     /** The case name is attached to the body with Named, so it shows in the report without an extra parameter. */
     @ParameterizedTest(name = "{0}")
     @MethodSource("invalidBrands")
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("An invalid brand is rejected with 422")
     void invalidBrandIsRejected(BrandRequest body, String field, String message) {
         brands.create(body)

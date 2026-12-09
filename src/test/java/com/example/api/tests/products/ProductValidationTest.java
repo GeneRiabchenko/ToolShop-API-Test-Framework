@@ -44,6 +44,7 @@ class ProductValidationTest extends BaseProductsTest {
     // ---- Contract ----
 
     @Test
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("GET /products/{id} matches the contract")
     void productMatchesContract() {
         Product product = createProduct();
@@ -52,6 +53,7 @@ class ProductValidationTest extends BaseProductsTest {
     }
 
     @Test
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("GET /products returns a page that matches the contract")
     void pageMatchesContract() {
         products.getAll(Map.of("page", 1)).then().spec(Specs.ok())
@@ -60,6 +62,7 @@ class ProductValidationTest extends BaseProductsTest {
     }
 
     @Test
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("GET /images matches the contract")
     void imagesMatchContract() {
         products.images().then().spec(Specs.ok())
@@ -70,6 +73,7 @@ class ProductValidationTest extends BaseProductsTest {
 
     @ParameterizedTest(name = "{0} {1} of {2} characters")
     @MethodSource("validLengthCases")
+    @Severity(SeverityLevel.MINOR)
     @DisplayName("Field length inside the limits is accepted")
     void lengthWithinLimitsIsAccepted(Method method, Field field, int length) {
         String value = Lengths.text(length);
@@ -82,6 +86,7 @@ class ProductValidationTest extends BaseProductsTest {
 
     @ParameterizedTest(name = "{0} {1} of {2} characters")
     @MethodSource("invalidLengthCases")
+    @Severity(SeverityLevel.MINOR)
     @DisplayName("Field length outside the limits is rejected with 422")
     void lengthOutsideLimitsIsRejected(Method method, Field field, int length, String message) {
         String value = length == 0 ? "" : Lengths.text(length);
@@ -134,6 +139,7 @@ class ProductValidationTest extends BaseProductsTest {
 
     @ParameterizedTest(name = "price {0}")
     @ValueSource(strings = {"0.01", "1", "99999999.98", "99999999.99"})
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("Price inside the supported range is stored as sent")
     void priceWithinRangeIsAccepted(String price) {
         Product product = createProduct(validProduct().withPrice(new BigDecimal(price)));
@@ -155,6 +161,7 @@ class ProductValidationTest extends BaseProductsTest {
     @Test
     @Tag("known-issue")
     @Description("A price above " + "99999999.99" + " crashes the server (500). Expected: 422 with a field error.")
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("[KNOWN ISSUE] A price above the maximum returns 500 instead of 422")
     void priceAboveMaximumCausesServerError() {
         products.create(validProduct().withPrice(MAX_PRICE.add(new BigDecimal("0.01"))))
@@ -164,6 +171,7 @@ class ProductValidationTest extends BaseProductsTest {
     // ---- Other rules ----
 
     @Test
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("POST without fields lists every required field")
     void requiredFields() {
         products.create(ProductRequest.only())
@@ -179,6 +187,7 @@ class ProductValidationTest extends BaseProductsTest {
     }
 
     @Test
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("Unknown id returns 404 on GET, PUT, PATCH and DELETE")
     void unknownIdReturns404() {
         String id = ProtectedEndpoints.ANY_ID;
@@ -192,6 +201,7 @@ class ProductValidationTest extends BaseProductsTest {
     @Test
     @Tag("known-issue")
     @Description("A brand_id that does not exist crashes the server (500). Expected: 422 with a field error.")
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("[KNOWN ISSUE] Unknown brand_id returns 500 instead of 422")
     void unknownBrandCausesServerError() {
         products.create(validProduct().withBrandId(ProtectedEndpoints.ANY_ID))

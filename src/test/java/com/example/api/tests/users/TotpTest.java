@@ -104,6 +104,7 @@ class TotpTest extends BaseApiTest {
 
     @ParameterizedTest(name = "code \"{0}\"")
     @ValueSource(strings = {"12345", "1234567", "abcdef"})
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("A code that is not 6 digits is rejected and TOTP stays disabled")
     void malformedCodeIsRejected(String code) {
         String token = newUser().login();
@@ -116,6 +117,7 @@ class TotpTest extends BaseApiTest {
     }
 
     @Test
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("Verify without a code is rejected with 422")
     void codeIsRequired() {
         String token = newUser().login();
@@ -125,6 +127,7 @@ class TotpTest extends BaseApiTest {
     }
 
     @Test
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("Setup when TOTP is already enabled is rejected with 400")
     void setupTwiceIsRejected() {
         String token = newUser().login();

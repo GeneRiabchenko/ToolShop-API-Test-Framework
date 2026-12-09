@@ -16,6 +16,8 @@ mvn test -Dtest='LoginTest,SessionTest'     # selected classes
 mvn test -Dgroups=security-finding          # or known-issue, mock, slow (-Dexcluded.groups=none for slow)
 mvn test -Ppublic                           # public demo API (or -DbaseUrl=... / BASE_URL)
 mvn allure:serve                            # report
+mvn test -Dmaven.test.failure.ignore=true && mvn allure:report \
+  && .allure/bin/allure quality-gate target/allure-results --config allurerc.mjs   # quality gate, as in CI
 ```
 
 Surefire retries a failed test once (`surefire.rerunFailingTestsCount=1`): the shared demo server has short outages.
@@ -92,7 +94,7 @@ Rules:
 - Levels (see README): Level 1 main flow (`*CrudTest`), level 2 validation and access (`*ValidationTest`,
   `*AccessTest`, `*IdorTest`), level 3 stale tokens (`*AuthTest`). Mark sections with `// ---- Level N ----`
   when a class mixes levels.
-- Every test has `@DisplayName` in plain English; important ones get `@Severity`, long ones `@Description`.
+- Every test has `@DisplayName` in plain English and `@Severity` (see below); long ones get `@Description`.
 - Findings pin the current (wrong) behaviour so the suite stays green: `@Tag("security-finding")` or
   `@Tag("known-issue")`, display name prefixed with `[SECURITY FINDING]` / `[KNOWN ISSUE]`, and `@Description`
   with expected vs actual. Add the finding to the README tables.
@@ -100,3 +102,24 @@ Rules:
   helper of the base class (e.g. `BaseInvoicesTest.waitForPdf`); never `Thread.sleep` in a loop. Tests that wait
   minutes for a token to expire are `@Tag("slow")`.
 - Payment scenarios the real API cannot produce go to WireMock (`PaymentMockTest`, `@Tag("mock")`).
+
+## Severity and the quality gate
+
+Every test method carries `@Severity(SeverityLevel.X)`, right before `@DisplayName`.
+`SeverityCoverageTest` fails the build when one is missing (a test without it would count as NORMAL).
+The level says what breaks for a user of the shop if the test fails:
+
+| Level | Use for | Examples |
+|---|---|---|
+| `BLOCKER` | the main flow cannot be done at all | login, register, checkout/invoice, cart CRUD, create/update/delete of a resource |
+| `CRITICAL` | security, access and secondary main-flow steps | 401/403 checks, IDOR, stale tokens, lockout, PATCH, listing and search of created data, money and data integrity |
+| `NORMAL` | validation with business impact | required fields, duplicates (409), unknown id (404), formats, quantity/price limits, JSON contracts |
+| `MINOR` | boundaries and edge cases | text length inside/outside limits, report row counts, framework self-checks |
+| `TRIVIAL` | cosmetic, nothing breaks for a user | 405 on a collection, unique image ids |
+
+- A finding (`security-finding`, `known-issue`) gets the severity of the bug it pins, not of the test.
+  If the API is fixed, a BLOCKER/CRITICAL finding fails and blocks the build until the test is updated.
+- Quality gate (`allurerc.mjs`, Allure 3): the run fails when any BLOCKER or CRITICAL test is failed or broken
+  (`maxFailures: 0`), or when there are no results. NORMAL/MINOR/TRIVIAL failures show in the report but do not
+  block. Only the last attempt of a retried test counts. `mvn allure:report` ignores the gate's exit code, so
+  CI runs `.allure/bin/allure quality-gate` (installed by the report step) as its own step after the report.

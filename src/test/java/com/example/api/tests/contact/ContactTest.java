@@ -109,6 +109,7 @@ class ContactTest extends BaseTwoUsersTest {
 
     @Test
     @Story("Contact CRUD")
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("A file can be attached to a message")
     void fileIsAttached(@TempDir Path dir) throws IOException {
         String id = ownerMessage();
@@ -123,6 +124,7 @@ class ContactTest extends BaseTwoUsersTest {
     @ParameterizedTest(name = "{0} of {1} characters")
     @MethodSource("validLengths")
     @Story("Contact validation")
+    @Severity(SeverityLevel.MINOR)
     @DisplayName("Field length inside the limits is accepted")
     void lengthWithinLimitsIsAccepted(String field, int length) {
         String value = Lengths.text(length);
@@ -133,6 +135,7 @@ class ContactTest extends BaseTwoUsersTest {
     @ParameterizedTest(name = "{0} of {1} characters")
     @MethodSource("invalidLengths")
     @Story("Contact validation")
+    @Severity(SeverityLevel.MINOR)
     @DisplayName("Field length outside the limits is rejected with 422")
     void lengthOutsideLimitsIsRejected(String field, int length, String error) {
         new MessagesClient(Specs.anonymous()).send(messageWith(field, length == 0 ? "" : Lengths.text(length)))
@@ -159,6 +162,7 @@ class ContactTest extends BaseTwoUsersTest {
 
     @Test
     @Story("Contact validation")
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("An invalid email is rejected")
     void invalidEmail() {
         new MessagesClient(Specs.anonymous()).send(messageWith("email", "not-an-email"))
@@ -167,6 +171,7 @@ class ContactTest extends BaseTwoUsersTest {
 
     @Test
     @Story("Contact validation")
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("An unknown status is rejected")
     void unknownStatus() {
         assumeCredentials(ADMIN);
@@ -190,6 +195,7 @@ class ContactTest extends BaseTwoUsersTest {
     @Tag("known-issue")
     @Story("Contact validation")
     @Description("The OpenAPI spec lists ON_HOLD as a message status, but the API rejects it (422).")
+    @Severity(SeverityLevel.MINOR)
     @DisplayName("[KNOWN ISSUE] Status ON_HOLD from the spec is rejected")
     void onHoldStatusIsRejected() {
         assumeCredentials(ADMIN);
