@@ -61,6 +61,7 @@ class UserValidationTest extends BaseUsersTest {
 
     @ParameterizedTest(name = "{0} of {1} characters")
     @MethodSource("validLengths")
+    @Severity(SeverityLevel.MINOR)
     @DisplayName("Field length inside the limits is accepted on registration")
     void lengthWithinLimitsIsAccepted(Field field, int length) {
         register(field.setter.apply(UserRequest.valid(), Lengths.text(length)))
@@ -69,6 +70,7 @@ class UserValidationTest extends BaseUsersTest {
 
     @ParameterizedTest(name = "{0} of {1} characters")
     @MethodSource("invalidLengths")
+    @Severity(SeverityLevel.MINOR)
     @DisplayName("Field length outside the limits is rejected with 422")
     void lengthOutsideLimitsIsRejected(Field field, int length) {
         String value = length == 0 ? "" : Lengths.text(length);
@@ -93,12 +95,14 @@ class UserValidationTest extends BaseUsersTest {
 
     @ParameterizedTest(name = "email of {0} characters")
     @ValueSource(ints = {255, 256})
+    @Severity(SeverityLevel.MINOR)
     @DisplayName("Email up to 256 characters is accepted")
     void emailWithinLimitIsAccepted(int length) {
         register(UserRequest.valid().withEmail(emailOfLength(length))).then().statusCode(201);
     }
 
     @Test
+    @Severity(SeverityLevel.MINOR)
     @DisplayName("Email of 257 characters is rejected")
     void emailTooLong() {
         register(UserRequest.valid().withEmail(emailOfLength(257)))
@@ -111,12 +115,14 @@ class UserValidationTest extends BaseUsersTest {
     }
 
     @Test
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("A password of 8 characters that meets every rule is accepted")
     void passwordOfMinLengthIsAccepted() {
         register(UserRequest.valid().withPassword("Ra1!abcd")).then().statusCode(201);
     }
 
     @Test
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("A password of 7 characters is rejected")
     void passwordTooShort() {
         register(UserRequest.valid().withPassword("Ra1!abc"))
@@ -124,6 +130,7 @@ class UserValidationTest extends BaseUsersTest {
     }
 
     @Test
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("A weak password lists every broken rule")
     void weakPassword() {
         register(UserRequest.valid().withPassword("password"))
@@ -135,6 +142,7 @@ class UserValidationTest extends BaseUsersTest {
     }
 
     @Test
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("Registration without fields lists every required field")
     void requiredFields() {
         register(new UserRequest(null, null, null, null, null, null, null))
@@ -147,6 +155,7 @@ class UserValidationTest extends BaseUsersTest {
     }
 
     @Test
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("An email that is already registered is rejected with 409")
     void duplicateEmail() {
         TestUser existing = registerValid();
@@ -187,6 +196,7 @@ class UserValidationTest extends BaseUsersTest {
     @Test
     @Tag("known-issue")
     @Description("Admin DELETE /users/{id} with an id that is not a ULID crashes the server (500). Expected: 404.")
+    @Severity(SeverityLevel.MINOR)
     @DisplayName("[KNOWN ISSUE] Deleting a user with a malformed id returns 500")
     void malformedIdOnDeleteCausesServerError() {
         assumeCredentials(ADMIN);
@@ -195,6 +205,7 @@ class UserValidationTest extends BaseUsersTest {
     }
 
     @Test
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("Login with a wrong password is rejected with 401")
     void wrongPassword() {
         TestUser user = registerValid();

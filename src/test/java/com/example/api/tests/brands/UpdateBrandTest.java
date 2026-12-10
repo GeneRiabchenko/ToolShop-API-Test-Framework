@@ -5,6 +5,8 @@ import com.example.api.data.BrandLimits;
 import com.example.api.models.Brand;
 import com.example.api.models.BrandRequest;
 import com.example.api.specs.Specs;
+import io.qameta.allure.Severity;
+import io.qameta.allure.SeverityLevel;
 import io.qameta.allure.Story;
 import io.restassured.response.Response;
 import org.junit.jupiter.api.DisplayName;
@@ -24,6 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class UpdateBrandTest extends BaseBrandsTest {
 
     @Test
+    @Severity(SeverityLevel.BLOCKER)
     @DisplayName("PUT replaces the name and slug")
     void brandIsUpdated() {
         Brand brand = createBrand();
@@ -38,6 +41,7 @@ class UpdateBrandTest extends BaseBrandsTest {
     }
 
     @Test
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("PATCH changes only the fields that were sent")
     void patchChangesOnlySentFields() {
         Brand brand = createBrand();
@@ -52,6 +56,7 @@ class UpdateBrandTest extends BaseBrandsTest {
     }
 
     @Test
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("PUT with a slug that belongs to another brand is rejected with 409")
     void updateToTakenSlugIsRejected() {
         Brand first = createBrand();
@@ -65,6 +70,7 @@ class UpdateBrandTest extends BaseBrandsTest {
     }
 
     @Test
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("PUT for an unknown id returns 404")
     void updateUnknownBrandReturns404() {
         brands.update("does-not-exist-" + BrandData.uniqueSlug(), BrandData.uniqueBrand())
@@ -81,6 +87,7 @@ class UpdateBrandTest extends BaseBrandsTest {
 
     @ParameterizedTest(name = "{0} {1} of {2} characters")
     @MethodSource("validLengthCases")
+    @Severity(SeverityLevel.MINOR)
     @DisplayName("Field length inside the limits is accepted on update")
     void lengthWithinLimitsIsAccepted(Method method, Field field, int length) {
         Brand brand = createBrand();
@@ -98,6 +105,7 @@ class UpdateBrandTest extends BaseBrandsTest {
 
     @ParameterizedTest(name = "{0} {1} of {2} characters")
     @MethodSource("lengthOutsideLimitsCases")
+    @Severity(SeverityLevel.MINOR)
     @DisplayName("Field length outside the limits is rejected on update and the brand is unchanged")
     void lengthOutsideLimitsIsRejected(Method method, Field field, int length, String message) {
         Brand brand = createBrand();

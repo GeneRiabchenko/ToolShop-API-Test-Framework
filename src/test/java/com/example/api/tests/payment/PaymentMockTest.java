@@ -123,6 +123,7 @@ class PaymentMockTest extends BaseApiTest {
     // ---- Level 2: responses the real API does not give on demand ----
 
     @Test
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("Validation errors (422) are returned per field")
     void validationErrors() {
         stub(422, "{\"message\":\"The payment details.cvv field format is invalid.\","
@@ -145,6 +146,7 @@ class PaymentMockTest extends BaseApiTest {
     }
 
     @Test
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("A payment service outage is reported as 503 with Retry-After")
     void serviceUnavailable() {
         server.stubFor(post(urlEqualTo(PATH)).willReturn(aResponse().withStatus(503)
@@ -157,6 +159,7 @@ class PaymentMockTest extends BaseApiTest {
     }
 
     @Test
+    @Severity(SeverityLevel.MINOR)
     @DisplayName("A response slower than 5 s fails the response-time check of Specs.ok()")
     void slowResponseIsCaught() {
         server.stubFor(post(urlEqualTo(PATH)).willReturn(aResponse().withStatus(200)
@@ -170,6 +173,7 @@ class PaymentMockTest extends BaseApiTest {
     }
 
     @Test
+    @Severity(SeverityLevel.MINOR)
     @DisplayName("A broken response body fails the contract check")
     void brokenBodyIsCaught() {
         stub(200, "{\"status\":\"ok\"}");   // no "message" field
@@ -181,6 +185,7 @@ class PaymentMockTest extends BaseApiTest {
     }
 
     @Test
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("A dropped connection is raised as an error, not a successful payment")
     void droppedConnection() {
         server.stubFor(post(urlEqualTo(PATH)).willReturn(aResponse().withFault(Fault.CONNECTION_RESET_BY_PEER)));

@@ -42,6 +42,7 @@ class CategoryValidationTest extends BaseCategoriesTest {
     // ---- Contract ----
 
     @Test
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("GET /categories matches the contract")
     void listMatchesContract() {
         categories.getAll().then().spec(Specs.ok())
@@ -49,6 +50,7 @@ class CategoryValidationTest extends BaseCategoriesTest {
     }
 
     @Test
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("GET /categories/tree/{id} matches the tree contract")
     void treeNodeMatchesContract() {
         Category parent = createCategory();
@@ -59,6 +61,7 @@ class CategoryValidationTest extends BaseCategoriesTest {
     }
 
     @Test
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("POST /categories response matches the contract")
     void createResponseMatchesContract() {
         Response response = categories.create(CategoryData.unique());
@@ -71,6 +74,7 @@ class CategoryValidationTest extends BaseCategoriesTest {
 
     @ParameterizedTest(name = "{0} {1} of {2} characters")
     @MethodSource("validLengthCases")
+    @Severity(SeverityLevel.MINOR)
     @DisplayName("Field length inside the limits is accepted")
     void lengthWithinLimitsIsAccepted(Method method, Field field, int length) {
         String value = field == Field.NAME ? Lengths.text(length) : Lengths.text(length, 's').toLowerCase();
@@ -101,6 +105,7 @@ class CategoryValidationTest extends BaseCategoriesTest {
 
     @ParameterizedTest(name = "{0} {1} of {2} characters")
     @MethodSource("invalidLengthCases")
+    @Severity(SeverityLevel.MINOR)
     @DisplayName("Field length outside the limits is rejected with 422")
     void lengthOutsideLimitsIsRejected(Method method, Field field, int length, String message) {
         String value = length == 0 ? "" : Lengths.text(length);
@@ -156,6 +161,7 @@ class CategoryValidationTest extends BaseCategoriesTest {
     // ---- Other rules ----
 
     @Test
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("POST without fields is rejected: name and slug are required")
     void requiredFields() {
         categories.create(new CategoryRequest(null, null, null))
@@ -166,6 +172,7 @@ class CategoryValidationTest extends BaseCategoriesTest {
     }
 
     @Test
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("A slug with spaces and symbols is rejected with 422")
     void slugFormat() {
         categories.create(CategoryRequest.of("Category", "Bad Slug!"))
@@ -175,6 +182,7 @@ class CategoryValidationTest extends BaseCategoriesTest {
     }
 
     @Test
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("A duplicate slug is rejected with 409 on POST and PUT")
     void duplicateSlug() {
         Category first = createCategory();
@@ -189,6 +197,7 @@ class CategoryValidationTest extends BaseCategoriesTest {
     }
 
     @Test
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("Unknown id returns 404 on GET, PUT, PATCH and DELETE")
     void unknownIdReturns404() {
         String id = ProtectedEndpoints.ANY_ID;
@@ -200,6 +209,7 @@ class CategoryValidationTest extends BaseCategoriesTest {
     }
 
     @Test
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("A category with subcategories cannot be deleted: 409")
     void parentWithChildrenCannotBeDeleted() {
         assumeCredentials(ADMIN);

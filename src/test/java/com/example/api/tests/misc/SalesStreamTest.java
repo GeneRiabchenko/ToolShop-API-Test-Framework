@@ -83,6 +83,7 @@ class SalesStreamTest extends BaseApiTest {
     }
 
     @Test
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("The same seed gives the same sequence of products")
     void seedIsDeterministic() {
         List<String> first = sales(stream("limit=4&interval=1&seed=42")).stream()
@@ -95,6 +96,7 @@ class SalesStreamTest extends BaseApiTest {
 
     @ParameterizedTest(name = "limit={0} → {1} sales")
     @CsvSource({"1, 1", "2, 2", "49, 49", "50, 50", "51, 50"})
+    @Severity(SeverityLevel.MINOR)
     @DisplayName("limit boundaries: 1..50 are honoured, larger values are capped at 50")
     void limitBoundaries(String limit, int expected) {
         List<Event> events = stream("limit=" + limit + "&interval=1");
@@ -104,6 +106,7 @@ class SalesStreamTest extends BaseApiTest {
     }
 
     @Test
+    @Severity(SeverityLevel.MINOR)
     @DisplayName("interval below the minimum is raised to 100 ms")
     void intervalHasMinimum() {
         List<Event> events = stream("limit=1&interval=1");

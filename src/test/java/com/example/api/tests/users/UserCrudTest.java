@@ -89,6 +89,7 @@ class UserCrudTest extends BaseUsersTest {
     }
 
     @Test
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("Forgot password accepts a registered email")
     void forgotPassword() {
         TestUser user = registerValid();

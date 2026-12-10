@@ -50,6 +50,7 @@ class PostcodeTest extends BaseApiTest {
     }
 
     @Test
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("The same postcode always returns the same address")
     void lookupIsStable() {
         Map<String, Object> first = lookup("NL", "1017CG", null).then().spec(Specs.ok()).extract().as(ADDRESS);
@@ -59,6 +60,7 @@ class PostcodeTest extends BaseApiTest {
     }
 
     @Test
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("Country and postcode are required")
     void requiredParameters() {
         lookup(null, null, null)
@@ -69,6 +71,7 @@ class PostcodeTest extends BaseApiTest {
     }
 
     @Test
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("A postcode in the wrong format for the country is rejected")
     void wrongPostcodeFormat() {
         lookup("NL", "abc", null)

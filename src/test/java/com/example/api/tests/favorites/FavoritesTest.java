@@ -88,6 +88,7 @@ class FavoritesTest extends BaseTwoUsersTest {
 
     @Test
     @Story("Favorite validation")
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("The same product cannot be added twice: 409")
     void duplicateIsRejected() {
         String productId = nextProduct();
@@ -99,6 +100,7 @@ class FavoritesTest extends BaseTwoUsersTest {
 
     @Test
     @Story("Favorite validation")
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("product_id is required and must exist")
     void productIdIsValidated() {
         favoritesOf(owner).add(null)
@@ -109,6 +111,7 @@ class FavoritesTest extends BaseTwoUsersTest {
 
     @Test
     @Story("Favorite validation")
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("Unknown favorite id returns 404")
     void unknownIdReturns404() {
         favoritesOf(owner).get(ProtectedEndpoints.ANY_ID)
@@ -174,6 +177,7 @@ class FavoritesTest extends BaseTwoUsersTest {
 
     @Test
     @Story("Favorite validation")
+    @Severity(SeverityLevel.MINOR)
     @DisplayName("A new user has no favorites")
     void newUserHasNoFavorites() {
         favoritesOf(stranger).getAll().then().spec(Specs.ok()).body("$", empty());
