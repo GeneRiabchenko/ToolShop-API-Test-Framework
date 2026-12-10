@@ -10,6 +10,9 @@ const severityOf = (tr) => tr.labels.find((label) => label.name === "severity")?
 
 export default {
   name: "Toolshop API tests",
+  // runs kept in .allure/history/report/history.jsonl (trends, history and "new failed" in the report);
+  // CI restores the file from the published report on GitHub Pages before each run
+  historyLimit: 20,
   qualityGate: {
     rules: [
       {

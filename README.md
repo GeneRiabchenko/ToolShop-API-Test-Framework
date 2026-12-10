@@ -236,5 +236,13 @@ mvn allure:report
 .allure/bin/allure quality-gate target/allure-results --config allurerc.mjs
 ```
 
+### Report history
+
+The report keeps the last 20 runs (`historyLimit` in [`allurerc.mjs`](allurerc.mjs)) for trends, test history and
+"new failed / fixed" marks. Locally they are in `.allure/history/report/history.jsonl` (ignored by git).
+In CI the runner starts empty, so the workflow downloads `history.jsonl` from the published report on GitHub Pages
+before building the report and publishes the updated file with it. PR runs are compared with master's history
+but do not publish theirs.
+
 To publish the report: Settings → Pages → Source: **GitHub Actions**.
 The report is also available as the `allure-report` artifact of every run.

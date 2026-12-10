@@ -66,9 +66,28 @@ jobs:
         if: failure() || steps.tests.outcome == 'failure'
         run: docker/toolshop.sh status && docker compose -f docker/docker-compose.yml logs --tail 200 laravel-api scheduler || true
 
+      # history of earlier runs (trends, flaky, "new failed"): the master report on GitHub Pages carries
+      # history.jsonl; PR runs compare against master too, but only master publishes the new history
+      - name: Restore Allure history from GitHub Pages
+        if: always()
+        env:
+          HISTORY_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/history.jsonl
+        run: |
+          mkdir -p .allure/history/report
+          if curl -fsSL --retry 3 "$HISTORY_URL" -o history.jsonl.tmp; then
+            mv history.jsonl.tmp .allure/history/report/history.jsonl
+            echo "Restored $(wc -l < .allure/history/report/history.jsonl) earlier runs"
+          else
+            rm -f history.jsonl.tmp
+            echo "No published history yet, the report starts a new one"
+          fi
+
       - name: Build Allure report
         if: always()
-        run: mvn -B allure:report
+        run: |
+          mvn -B allure:report
+          # publish the updated history with the report, for the next run to restore
+          cp .allure/history/report/history.jsonl target/site/allure-maven-plugin/ || true
 
       - name: Upload Allure report as artifact
         if: always()
