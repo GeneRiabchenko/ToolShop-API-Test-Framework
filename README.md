@@ -113,26 +113,59 @@ src/test/java/com/example/api/
   tests/<category>/   tests per category
 src/test/resources/
   schemas/   JSON schemas (API contract)
-  junit-platform.properties   parallel execution (2 threads, the demo server times out with more)
+  junit-platform.properties   parallel execution (4 threads)
+docker/
+  docker-compose.yml   the Toolshop API in Docker (API, nginx, scheduler, MariaDB, Redis, mail catcher)
+  toolshop.sh          up / reset / down / status / logs
 .github/workflows/api-tests.yml   CI + Allure report on GitHub Pages
 ```
 
 ## Running locally
 
-Requires Java 21 and Maven 3.9+.
+Requires Java 21, Maven 3.9+ and Docker with Compose v2.
+
+The tests run against the Toolshop API in Docker on `http://localhost:8091` by default, so the database is
+yours: no data from other people, no resets in the middle of a run, and a fresh state whenever you want it.
 
 ```bash
+docker/toolshop.sh up      # first run pulls ~1 GB; starts the API and seeds the database
+cp .env.example .env       # base URL and the seeded admin/customer accounts
 mvn test
 ```
 
-By default the tests run against `https://api.practicesoftwaretesting.com`. Another environment:
+The whole suite takes about a minute locally. Other commands:
 
 ```bash
-mvn test -DbaseUrl=http://localhost:8091
+docker/toolshop.sh reset   # drop everything and seed again (also renders the seed invoice PDFs, ~2 min)
+docker/toolshop.sh status  # containers and GET /status
+docker/toolshop.sh logs    # API, nginx and scheduler logs
+docker/toolshop.sh down    # remove the containers and the database
 ```
 
-The shared demo server has short outages (500 errors, timeouts). A failed test is retried once and,
-if it then passes, is reported as flaky.
+What the stack runs (images of [testsmith-io/practice-software-testing](https://github.com/testsmith-io/practice-software-testing), sprint 5):
+
+- `laravel-api` (PHP-FPM) behind `nginx` on port 8091; `API_PORT=9000 docker/toolshop.sh up` for another port,
+  then `BASE_URL=http://localhost:9000`.
+- `scheduler` runs `php artisan schedule:work`: every minute it renders invoice PDFs and works the queue.
+- `redis` is the cache, as on the public server. With the default file cache every product change calls
+  `Cache::flush()`, which also empties the JWT blacklist, and logged-out tokens become valid again.
+- `mailcatcher` receives the API's mail; web UI on `http://localhost:1080`.
+
+The upstream `web` and `cron` images are published for arm64 only, so the stack uses stock nginx with the
+upstream vhost (`docker/nginx.conf`) and runs the scheduler from the API image.
+
+### Another environment
+
+The base URL comes from `-DbaseUrl`, then `BASE_URL` (environment variable or `.env`), then `http://localhost:8091`.
+The public demo API:
+
+```bash
+mvn test -Ppublic
+```
+
+The public demo server is shared and resets its data now and then, and has short outages (500 errors,
+timeouts). A failed test is retried once and, if it then passes, is reported as flaky. While debugging a new
+test, turn retries off with `-Dsurefire.rerunFailingTestsCount=0`.
 
 The slow expired-token test waits about 5 minutes and is off by default. Run it:
 
@@ -143,16 +176,16 @@ mvn test -Dgroups=slow -Dexcluded.groups=none
 ### Credentials
 
 Admin and customer credentials are needed for admin tests, role checks and cleanup. Without them those
-tests are skipped. Locally, copy `.env.example` to `.env` in the project root and fill it in
-(`.env` is ignored by git):
+tests are skipped. Locally, copy `.env.example` to `.env` in the project root (`.env` is ignored by git);
+it already holds the accounts the Docker seed creates:
 
 ```bash
 cp .env.example .env
 ```
 
 Environment variables with the same names (`ADMIN_EMAIL`, `ADMIN_PASSWORD`, `CUSTOMER_EMAIL`,
-`CUSTOMER_PASSWORD`) take priority over `.env`. The demo accounts are listed on the Practice Software
-Testing site. Users for IDOR checks are registered by the tests and deleted afterwards.
+`CUSTOMER_PASSWORD`) take priority over `.env`. The same accounts exist on the public demo server; they are listed on the
+Practice Software Testing site. Users for IDOR checks are registered by the tests and deleted afterwards.
 
 ### Test data left on the server
 
@@ -167,15 +200,20 @@ mvn allure:serve
 
 ## CI (GitHub Actions)
 
-In the repository settings (Settings → Secrets and variables → Actions):
+By default the workflow starts the Toolshop API in Docker on the runner (`docker/toolshop.sh up`) and runs
+the tests against it with the seeded accounts, so it needs no secrets.
 
-| Type     | Name                | Description                                   |
-|----------|---------------------|-----------------------------------------------|
-| Secret   | `ADMIN_EMAIL`       | admin account email                           |
-| Secret   | `ADMIN_PASSWORD`    | admin account password                        |
-| Secret   | `CUSTOMER_EMAIL`    | customer account email                        |
-| Secret   | `CUSTOMER_PASSWORD` | customer account password                     |
-| Variable | `BASE_URL`          | API base URL (optional, defaults to demo API) |
+To run against another server instead, set the `BASE_URL` variable, or give `baseUrl` when starting the
+workflow by hand (Actions → API tests → Run workflow, e.g. `https://api.practicesoftwaretesting.com`).
+That server's accounts come from secrets (Settings → Secrets and variables → Actions):
+
+| Type     | Name                | Description                                              |
+|----------|---------------------|----------------------------------------------------------|
+| Variable | `BASE_URL`          | API base URL (optional; empty = Docker API on the runner) |
+| Secret   | `ADMIN_EMAIL`       | admin account email (only with `BASE_URL`)               |
+| Secret   | `ADMIN_PASSWORD`    | admin account password                                   |
+| Secret   | `CUSTOMER_EMAIL`    | customer account email                                   |
+| Secret   | `CUSTOMER_PASSWORD` | customer account password                                |
 
 To publish the report: Settings → Pages → Source: **GitHub Actions**.
 The report is also available as the `allure-report` artifact of every run.

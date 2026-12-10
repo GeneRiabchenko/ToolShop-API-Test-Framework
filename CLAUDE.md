@@ -1,27 +1,31 @@
 # CLAUDE.md
 
-REST Assured API tests for the Toolshop demo API (https://api.practicesoftwaretesting.com).
+REST Assured API tests for the Toolshop API. Default target: the API in Docker on http://localhost:8091
+(`docker/`, images of testsmith-io/practice-software-testing); the public demo https://api.practicesoftwaretesting.com
+with `-Ppublic`.
 Java 21, Maven, REST Assured 6.3, JUnit 5 (parallel, 4 threads), Jackson, Allure 3, Datafaker, WireMock, PDFBox, Awaitility, AssertJ.
 All code is test code under `src/test/java/com/example/api`. README.md has coverage, findings and CI setup.
 
 ## Commands
 
 ```bash
+docker/toolshop.sh up                       # start the local API and seed it (reset: fresh data, down: remove)
+cp .env.example .env                        # local base URL and seeded accounts
 mvn test                                    # everything except @Tag("slow")
 mvn test -Dtest='LoginTest,SessionTest'     # selected classes
 mvn test -Dgroups=security-finding          # or known-issue, mock, slow (-Dexcluded.groups=none for slow)
-mvn test -DbaseUrl=http://localhost:8091    # another environment
+mvn test -Ppublic                           # public demo API (or -DbaseUrl=... / BASE_URL)
 mvn allure:serve                            # report
 ```
 
-Surefire retries a failed test once (`rerunFailingTestsCount=1`): the shared demo server has short outages.
+Surefire retries a failed test once (`surefire.rerunFailingTestsCount=1`): the shared demo server has short outages.
 Add `-Dsurefire.rerunFailingTestsCount=0` while debugging a new test.
 
 ## Layers
 
 | Package | Role |
 |---|---|
-| `config/` | `Config` (base URL, credentials from env vars or `.env`), `Role` (ADMIN, CUSTOMER), `TokenProvider` (cached token per role) |
+| `config/` | `Config` (base URL: `-DbaseUrl`, `BASE_URL`, else localhost:8091; credentials from env vars or `.env`), `Role` (ADMIN, CUSTOMER), `TokenProvider` (cached token per role) |
 | `auth/` | `TestUser` (temporary user record), `TestUsers` (register / admin delete), `Tokens` (fresh, logged-out, refreshed, expired tokens) |
 | `specs/` | `Specs`: every request and shared response spec comes from here |
 | `clients/` | one client per resource, the "Page Object for the API" |

@@ -27,6 +27,8 @@
         <surefire.version>3.6.1</surefire.version>
         <!-- slow tests (e.g. waiting for a token to expire) are off by default -->
         <excluded.groups>slow</excluded.groups>
+        <!-- retry a failed test once; -Dsurefire.rerunFailingTestsCount=0 while debugging -->
+        <surefire.rerunFailingTestsCount>1</surefire.rerunFailingTestsCount>
         <allure-maven.version>3.1.0</allure-maven.version>
     </properties>
 
@@ -154,7 +156,7 @@
                     <excludedGroups>${excluded.groups}</excludedGroups>
                     <!-- the shared demo server has short outages (500, timeouts): retry a failed test once;
                          such tests are reported as flaky, not hidden -->
-                    <rerunFailingTestsCount>1</rerunFailingTestsCount>
+                    <rerunFailingTestsCount>${surefire.rerunFailingTestsCount}</rerunFailingTestsCount>
                     <systemPropertyVariables>
                         <allure.results.directory>${project.build.directory}/allure-results</allure.results.directory>
                     </systemPropertyVariables>
@@ -177,4 +179,24 @@
             </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <!-- mvn test -Ppublic: run against the public demo API instead of the local Docker one -->
+        <profile>
+            <id>public</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-surefire-plugin</artifactId>
+                        <configuration>
+                            <systemPropertyVariables>
+                                <baseUrl>https://api.practicesoftwaretesting.com</baseUrl>
+                            </systemPropertyVariables>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>

@@ -1,0 +1,83 @@
+# Toolshop API (practice-software-testing by testsmith-io, sprint 5) for running the tests locally.
+# Prebuilt images from Docker Hub; only the API side is started (no Angular UI).
+#
+#   docker/toolshop.sh up       # start, wait for the API, seed the database (first run pulls ~1 GB)
+#   mvn test                    # the tests use http://localhost:8091 by default
+#   docker/toolshop.sh reset    # fresh demo data
+#   docker/toolshop.sh down     # remove everything
+#
+# Source: https://github.com/testsmith-io/practice-software-testing (docker-compose.prod.yml)
+name: toolshop
+
+x-api-env: &api-env
+  PHP_OPCACHE_VALIDATE_TIMESTAMPS: "1"
+  DB_HOST: mariadb
+  DB_PORT: "3306"
+  host: localhost
+  DISABLE_LOGGING: "false"
+  # Redis cache as on the public server. With the default file cache, every product change calls
+  # Cache::flush(), which also empties the JWT blacklist, so logged-out tokens would work again.
+  CACHE_DRIVER: redis
+  REDIS_CLIENT: predis
+  REDIS_HOST: redis
+
+services:
+  laravel-api:
+    image: testsmith/practice-software-testing-${SPRINT:-sprint5}-api
+    environment: *api-env
+    volumes:
+      - laravel-app-code:/var/www
+    depends_on:
+      mariadb:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  # nginx in front of PHP-FPM: the API is served on http://localhost:8091
+  # (stock nginx + upstream vhost: the published testsmith web image exists for arm64 only)
+  web:
+    image: nginx:1.27-alpine
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "${API_PORT:-8091}:80"
+    depends_on:
+      - laravel-api
+
+  # Laravel scheduler: every minute it works the queue and generates invoice PDFs, every 10 min updates orders.
+  # (replaces the upstream cron image, which exists for arm64 only)
+  scheduler:
+    image: testsmith/practice-software-testing-${SPRINT:-sprint5}-api
+    restart: unless-stopped
+    working_dir: /var/www
+    command: php artisan schedule:work
+    environment: *api-env
+    volumes:
+      - laravel-app-code:/var/www
+    depends_on:
+      - laravel-api
+
+  mariadb:
+    image: yobasystems/alpine-mariadb:10.6.11
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_USER: user
+      MYSQL_PASSWORD: root
+      MYSQL_DATABASE: toolshop
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-proot"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+
+  # the API sends mail (registration, contact, password reset) to this SMTP catcher; web UI on http://localhost:1080
+  mailcatcher:
+    image: dockage/mailcatcher:0.9.0
+    ports:
+      - "${MAIL_UI_PORT:-1080}:1080"
+
+volumes:
+  laravel-app-code:
