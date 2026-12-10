@@ -10,7 +10,6 @@ All code is test code under `src/test/java/com/example/api`. README.md has cover
 
 ```bash
 docker/toolshop.sh up                       # start the local API and seed it (reset: fresh data, down: remove)
-cp .env.example .env                        # local base URL and seeded accounts
 mvn test                                    # everything except @Tag("slow")
 mvn test -Dtest='LoginTest,SessionTest'     # selected classes
 mvn test -Dgroups=security-finding          # or known-issue, mock, slow (-Dexcluded.groups=none for slow)
@@ -27,7 +26,7 @@ Add `-Dsurefire.rerunFailingTestsCount=0` while debugging a new test.
 
 | Package | Role |
 |---|---|
-| `config/` | `Config` (base URL: `-DbaseUrl`, `BASE_URL`, else localhost:8091; credentials from env vars or `.env`), `Role` (ADMIN, CUSTOMER), `TokenProvider` (cached token per role) |
+| `config/` | `Config` (base URL: `-DbaseUrl`, `BASE_URL`, else localhost:8091; credentials from env vars or a local, git-ignored `.env`; no `.env.example`, CI uses repository secrets), `Role` (ADMIN, CUSTOMER), `TokenProvider` (cached token per role) |
 | `auth/` | `TestUser` (temporary user record), `TestUsers` (register / admin delete), `Tokens` (fresh, logged-out, refreshed, expired tokens) |
 | `specs/` | `Specs`: every request and shared response spec comes from here |
 | `clients/` | one client per resource, the "Page Object for the API" |

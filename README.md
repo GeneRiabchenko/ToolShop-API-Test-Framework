@@ -129,8 +129,7 @@ yours: no data from other people, no resets in the middle of a run, and a fresh 
 
 ```bash
 docker/toolshop.sh up      # first run pulls ~1 GB; starts the API and seeds the database
-cp .env.example .env       # base URL and the seeded admin/customer accounts
-mvn test
+mvn test                   # with the accounts in .env or environment variables (see Credentials)
 ```
 
 The whole suite takes about a minute locally. Other commands:
@@ -176,15 +175,19 @@ mvn test -Dgroups=slow -Dexcluded.groups=none
 ### Credentials
 
 Admin and customer credentials are needed for admin tests, role checks and cleanup. Without them those
-tests are skipped. Locally, copy `.env.example` to `.env` in the project root (`.env` is ignored by git);
-it already holds the accounts the Docker seed creates:
+tests are skipped. Nothing with credentials is kept in the repository. Locally, either export the variables
+or put them in a `.env` file in the project root (ignored by git):
 
 ```bash
-cp .env.example .env
+# .env
+BASE_URL=http://localhost:8091
+ADMIN_EMAIL=...
+ADMIN_PASSWORD=...
+CUSTOMER_EMAIL=...
+CUSTOMER_PASSWORD=...
 ```
 
-Environment variables with the same names (`ADMIN_EMAIL`, `ADMIN_PASSWORD`, `CUSTOMER_EMAIL`,
-`CUSTOMER_PASSWORD`) take priority over `.env`. The same accounts exist on the public demo server; they are listed on the
+Use the accounts the Docker seed creates. Environment variables with the same names take priority over `.env`. The same accounts exist on the public demo server; they are listed on the
 Practice Software Testing site. Users for IDOR checks are registered by the tests and deleted afterwards.
 
 ### Test data left on the server
@@ -200,20 +203,19 @@ mvn allure:serve
 
 ## CI (GitHub Actions)
 
+All settings come from the repository (Settings → Secrets and variables → Actions); there is no `.env` in CI.
 By default the workflow starts the Toolshop API in Docker on the runner (`docker/toolshop.sh up`) and runs
-the tests against it with the seeded accounts, so it needs no secrets.
+the tests against it. To run against another server instead, set the `BASE_URL` variable, or give `baseUrl`
+when starting the workflow by hand (Actions → API tests → Run workflow, e.g. `https://api.practicesoftwaretesting.com`).
+The job stops early if a secret is missing, so admin tests are never silently skipped.
 
-To run against another server instead, set the `BASE_URL` variable, or give `baseUrl` when starting the
-workflow by hand (Actions → API tests → Run workflow, e.g. `https://api.practicesoftwaretesting.com`).
-That server's accounts come from secrets (Settings → Secrets and variables → Actions):
-
-| Type     | Name                | Description                                              |
-|----------|---------------------|----------------------------------------------------------|
+| Type     | Name                | Description                                               |
+|----------|---------------------|-----------------------------------------------------------|
 | Variable | `BASE_URL`          | API base URL (optional; empty = Docker API on the runner) |
-| Secret   | `ADMIN_EMAIL`       | admin account email (only with `BASE_URL`)               |
-| Secret   | `ADMIN_PASSWORD`    | admin account password                                   |
-| Secret   | `CUSTOMER_EMAIL`    | customer account email                                   |
-| Secret   | `CUSTOMER_PASSWORD` | customer account password                                |
+| Secret   | `ADMIN_EMAIL`       | admin account email (for Docker: the seeded admin)        |
+| Secret   | `ADMIN_PASSWORD`    | admin account password                                    |
+| Secret   | `CUSTOMER_EMAIL`    | customer account email (for Docker: the seeded customer)  |
+| Secret   | `CUSTOMER_PASSWORD` | customer account password                                 |
 
 ### Quality gate
 

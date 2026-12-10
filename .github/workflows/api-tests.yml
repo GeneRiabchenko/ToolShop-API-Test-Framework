@@ -31,18 +31,29 @@ jobs:
           java-version: "21"
           cache: maven
 
-      # no base URL given: run the Toolshop API in Docker on the runner, with the accounts its seed creates
+      # all settings come from the repository: Settings → Secrets and variables → Actions
+      - name: Check repository secrets
+        env:
+          ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+          CUSTOMER_EMAIL: ${{ secrets.CUSTOMER_EMAIL }}
+          CUSTOMER_PASSWORD: ${{ secrets.CUSTOMER_PASSWORD }}
+        run: |
+          missing=0
+          for name in ADMIN_EMAIL ADMIN_PASSWORD CUSTOMER_EMAIL CUSTOMER_PASSWORD; do
+            if [ -z "${!name}" ]; then echo "::error::Repository secret $name is not set"; missing=1; fi
+          done
+          exit $missing
+
+      # no base URL given: run the Toolshop API in Docker on the runner (its seed creates the accounts)
       - name: Start Toolshop API in Docker
         if: ${{ !(inputs.baseUrl || vars.BASE_URL) }}
-        run: |
-          docker/toolshop.sh up
-          cp .env.example .env
+        run: docker/toolshop.sh up
 
       - name: Run API tests
         id: tests
         continue-on-error: true   # build the report even if tests fail; the quality gate decides
         env:
-          # empty when running against Docker: .env (seeded accounts) is used then
           ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
           ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
           CUSTOMER_EMAIL: ${{ secrets.CUSTOMER_EMAIL }}
