@@ -1,13 +1,62 @@
 # REST Assured API tests — Toolshop
 
+[![API tests](https://github.com/GeneRiabchenko/ToolShop-API-Test-Framework/actions/workflows/api-tests.yml/badge.svg?branch=master)](https://github.com/GeneRiabchenko/ToolShop-API-Test-Framework/actions/workflows/api-tests.yml)
+[![Allure report](https://img.shields.io/badge/Allure-report-orange)](https://generiabchenko.github.io/ToolShop-API-Test-Framework/)
+![Java 21](https://img.shields.io/badge/Java-21-blue)
+![REST Assured 6.3](https://img.shields.io/badge/REST%20Assured-6.3-green)
+![JUnit 5](https://img.shields.io/badge/JUnit-5-green)
+
 API test automation for the [Practice Software Testing](https://practicesoftwaretesting.com) Toolshop API
 ([OpenAPI docs](https://api.practicesoftwaretesting.com/api/documentation)).
 
-Stack: Java 21, REST Assured 6.3, JUnit 5, Jackson, Allure, Datafaker.
+**[Latest Allure report](https://generiabchenko.github.io/ToolShop-API-Test-Framework/)** — built by CI on every push to master,
+with the history of the last 20 runs.
 
-## Test pyramid
+Stack: Java 21, Maven, REST Assured 6.3, JUnit 5, Jackson, Allure 3, Datafaker, WireMock, PDFBox, Awaitility, AssertJ.
 
-Every category is covered on three levels:
+## Highlights
+
+- **600+ tests over 16 API areas**, on three levels: main flow, validation and access, stale tokens.
+- **Security checks**: IDOR with two real users, role checks, logged-out / refreshed / expired tokens on every
+  protected endpoint, lockout after wrong passwords. 9 security findings are pinned by tests (see [Findings](#findings)).
+- **Own environment**: the Toolshop API runs in Docker (locally and in CI), so runs are repeatable;
+  the public demo server is one flag away (`-Ppublic`).
+- **Contract tests**: every response is validated against a JSON schema in `src/test/resources/schemas/`.
+- **Mock server**: payment scenarios the real API cannot produce (declined card, outage, slow and broken responses)
+  run against WireMock.
+- **Quality gate**: every test has an Allure severity; CI fails only when a BLOCKER or CRITICAL test fails.
+- **Parallel and clean**: 4 threads, unique test data, tests delete what they create wherever the API allows it.
+
+## Architecture
+
+Tests never build HTTP requests by hand. They call an API client ("Page Object for the API"), which takes a
+request spec saying *who* is calling; specs get tokens from a cached, thread-safe provider.
+
+```mermaid
+flowchart LR
+    T["tests/<br/>JUnit 5 tests per category"] --> B["Base classes<br/>cleanup, test users, waits"]
+    T --> C["clients/<br/>one client per resource"]
+    T --> D["data/<br/>unique data, boundary values"]
+    C --> S["specs/Specs<br/>anonymous / admin / customer / token"]
+    S --> P["config/TokenProvider<br/>cached token per role"]
+    P --> CF["config/Config<br/>base URL, credentials"]
+    C --> M["models/<br/>request and response records"]
+    C -->|HTTP + Allure filter| API[("Toolshop API<br/>Docker or public demo")]
+    T -.->|JSON schema| SC["resources/schemas/"]
+```
+
+| Layer | Role |
+|---|---|
+| `tests/` | test classes per category; base classes register cleanup and give helpers (`BaseTwoUsersTest` registers an owner and a stranger for IDOR) |
+| `clients/` | one method per endpoint, annotated with `@Step`, returns the raw `Response`; clients never assert |
+| `specs/` | every request and shared response spec (status, content type, response time < 5 s) |
+| `config/`, `auth/` | base URL and credentials, cached tokens per role, temporary users, stale tokens |
+| `models/`, `data/` | Jackson records, unique test data, boundary values (`Lengths`) |
+| `support/` | catalog of protected endpoints for the auth tests, TOTP codes, SSE parsing |
+
+## Test levels
+
+Every category is covered on three levels of depth:
 
 1. **Main flow** — the entity is created, read, updated and deleted (`*CrudTest`).
 2. **Validation and access** — JSON schema of responses, field lengths by boundary value analysis,
@@ -100,7 +149,7 @@ mvn test -Dgroups=known-issue
 ## Project structure
 
 ```
-src/test/java/com/example/api/
+src/test/java/io/github/generiabchenko/toolshop/
   config/    Config (environment, .env), Role, TokenProvider (cached tokens per role)
   auth/      Tokens (login, logged-out / refreshed / expired tokens), TestUsers (temporary users)
   specs/     Specs — shared Request/ResponseSpecification
