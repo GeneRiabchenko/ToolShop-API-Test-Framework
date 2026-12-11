@@ -30,6 +30,28 @@
         <!-- retry a failed test once; -Dsurefire.rerunFailingTestsCount=0 while debugging -->
         <surefire.rerunFailingTestsCount>1</surefire.rerunFailingTestsCount>
         <allure-maven.version>3.1.0</allure-maven.version>
+        <pmd-plugin.version>3.28.0</pmd-plugin.version>
+        <pmd.version>7.30.0</pmd.version>
+
+        <!-- lint: compiler warnings fail the build only in the "lint" profile -->
+        <lint.strict>false</lint.strict>
+
+        <!--
+            SonarQube Cloud (CI job "sonar"). All the code of this project lives in src/test, so Sonar
+            analyses it as main code (every rule applies, not only the few test rules) and has no tests.
+            Coverage is not measured: a test framework has no production code to cover.
+        -->
+        <sonar-plugin.version>5.9.0.7382</sonar-plugin.version>
+        <dependency-plugin.version>3.11.0</dependency-plugin.version>
+        <sonar.organization>generiabchenko</sonar.organization>
+        <sonar.projectKey>GeneRiabchenko_ToolShop-API-Test-Framework</sonar.projectKey>
+        <sonar.host.url>https://sonarcloud.io</sonar.host.url>
+        <sonar.sources>pom.xml,src/test/java,src/test/resources</sonar.sources>
+        <sonar.tests/>
+        <sonar.java.binaries>${project.build.testOutputDirectory}</sonar.java.binaries>
+        <!-- filled by dependency:copy-dependencies in CI, so Sonar resolves the types of the libraries -->
+        <sonar.java.libraries>${project.build.directory}/dependency/*.jar</sonar.java.libraries>
+        <sonar.coverage.exclusions>**/*</sonar.coverage.exclusions>
     </properties>
 
     <dependencyManagement>
@@ -133,6 +155,21 @@
     </dependencies>
 
     <build>
+        <pluginManagement>
+            <plugins>
+                <!-- run from the command line only (CI job "sonar"); versions pinned here -->
+                <plugin>
+                    <groupId>org.sonarsource.scanner.maven</groupId>
+                    <artifactId>sonar-maven-plugin</artifactId>
+                    <version>${sonar-plugin.version}</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-dependency-plugin</artifactId>
+                    <version>${dependency-plugin.version}</version>
+                </plugin>
+            </plugins>
+        </pluginManagement>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
@@ -141,6 +178,12 @@
                 <configuration>
                     <!-- parameter names are needed for {id} in @Step -->
                     <parameters>true</parameters>
+                    <!-- every javac check; warnings are shown on each build and fail the "lint" profile -->
+                    <compilerArgs>
+                        <arg>-Xlint:all</arg>
+                    </compilerArgs>
+                    <showWarnings>true</showWarnings>
+                    <failOnWarning>${lint.strict}</failOnWarning>
                 </configuration>
             </plugin>
             <plugin>
@@ -177,6 +220,34 @@
                     <resultsDirectory>${project.build.directory}/allure-results</resultsDirectory>
                 </configuration>
             </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-pmd-plugin</artifactId>
+                <version>${pmd-plugin.version}</version>
+                <configuration>
+                    <!-- all the code of this project lives in src/test -->
+                    <includeTests>true</includeTests>
+                    <targetJdk>${maven.compiler.release}</targetJdk>
+                    <rulesets>
+                        <ruleset>config/pmd/ruleset.xml</ruleset>
+                    </rulesets>
+                    <printFailingErrors>true</printFailingErrors>
+                    <failOnViolation>true</failOnViolation>
+                    <linkXRef>false</linkXRef>
+                </configuration>
+                <dependencies>
+                    <dependency>
+                        <groupId>net.sourceforge.pmd</groupId>
+                        <artifactId>pmd-core</artifactId>
+                        <version>${pmd.version}</version>
+                    </dependency>
+                    <dependency>
+                        <groupId>net.sourceforge.pmd</groupId>
+                        <artifactId>pmd-java</artifactId>
+                        <version>${pmd.version}</version>
+                    </dependency>
+                </dependencies>
+            </plugin>
         </plugins>
     </build>
 
@@ -194,6 +265,35 @@
                                 <baseUrl>https://api.practicesoftwaretesting.com</baseUrl>
                             </systemPropertyVariables>
                         </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+
+        <!--
+            mvn -Plint test-compile: lint without running the tests.
+            Compiles with every javac check (a warning fails the build) and runs PMD on all sources.
+        -->
+        <profile>
+            <id>lint</id>
+            <properties>
+                <lint.strict>true</lint.strict>
+            </properties>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-pmd-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>pmd</id>
+                                <!-- right after the tests are compiled, so PMD can resolve types -->
+                                <phase>test-compile</phase>
+                                <goals>
+                                    <goal>check</goal>
+                                </goals>
+                            </execution>
+                        </executions>
                     </plugin>
                 </plugins>
             </build>

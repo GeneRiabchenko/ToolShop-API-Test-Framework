@@ -15,12 +15,16 @@ mvn test -Dtest='LoginTest,SessionTest'     # selected classes
 mvn test -Dgroups=security-finding          # or known-issue, mock, slow (-Dexcluded.groups=none for slow)
 mvn test -Ppublic                           # public demo API (or -DbaseUrl=... / BASE_URL)
 mvn allure:serve                            # report
+mvn -Plint test-compile                     # lint: javac -Xlint:all (warnings fail) + PMD, no tests
 mvn test -Dmaven.test.failure.ignore=true && mvn allure:report \
   && .allure/bin/allure quality-gate target/allure-results --config allurerc.mjs   # quality gate, as in CI
 ```
 
 Surefire retries a failed test once (`surefire.rerunFailingTestsCount=1`): the shared demo server has short outages.
 Add `-Dsurefire.rerunFailingTestsCount=0` while debugging a new test.
+
+Code must pass the lint (`mvn -Plint test-compile`, rules in `config/pmd/ruleset.xml`); CI runs it before the tests.
+No javac warnings: use typed `TypeRef` / `TypeReference` instead of raw `Map.class`, no deprecated APIs.
 
 ## Layers
 

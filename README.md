@@ -2,6 +2,9 @@
 
 [![API tests](https://github.com/GeneRiabchenko/ToolShop-API-Test-Framework/actions/workflows/api-tests.yml/badge.svg?branch=master)](https://github.com/GeneRiabchenko/ToolShop-API-Test-Framework/actions/workflows/api-tests.yml)
 [![Allure report](https://img.shields.io/badge/Allure-report-orange)](https://generiabchenko.github.io/ToolShop-API-Test-Framework/)
+[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=GeneRiabchenko_ToolShop-API-Test-Framework&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=GeneRiabchenko_ToolShop-API-Test-Framework)
+[![Maintainability Rating](https://sonarcloud.io/api/project_badges/measure?project=GeneRiabchenko_ToolShop-API-Test-Framework&metric=sqale_rating)](https://sonarcloud.io/summary/new_code?id=GeneRiabchenko_ToolShop-API-Test-Framework)
+[![Code Smells](https://sonarcloud.io/api/project_badges/measure?project=GeneRiabchenko_ToolShop-API-Test-Framework&metric=code_smells)](https://sonarcloud.io/summary/new_code?id=GeneRiabchenko_ToolShop-API-Test-Framework)
 ![Java 21](https://img.shields.io/badge/Java-21-blue)
 ![REST Assured 6.3](https://img.shields.io/badge/REST%20Assured-6.3-green)
 ![JUnit 5](https://img.shields.io/badge/JUnit-5-green)
@@ -166,7 +169,8 @@ src/test/resources/
 docker/
   docker-compose.yml   the Toolshop API in Docker (API, nginx, scheduler, MariaDB, Redis, mail catcher)
   toolshop.sh          up / reset / down / status / logs
-.github/workflows/api-tests.yml   CI + Allure report on GitHub Pages
+config/pmd/ruleset.xml            PMD rules used by the lint
+.github/workflows/api-tests.yml   CI: lint, then tests + Allure report on GitHub Pages, and Sonar analysis
 ```
 
 ## Running locally
@@ -250,10 +254,38 @@ Allure report:
 mvn allure:serve
 ```
 
+## Lint
+
+```bash
+mvn -Plint test-compile
+```
+
+Two checks, without running the tests:
+
+- **javac with every check** (`-Xlint:all`): raw types, unchecked casts, deprecated APIs and so on.
+  On a normal build these warnings are only shown; in the `lint` profile any warning fails the build.
+- **PMD** with the rules in [`config/pmd/ruleset.xml`](config/pmd/ruleset.xml): unused imports, fields,
+  variables and parameters, redundant fully qualified names, missing braces, empty `catch` blocks and
+  other common mistakes. Pure style preferences are left out on purpose.
+
+PMD flags a fully qualified name only when the class is already imported; IntelliJ also flags the rest,
+so it is worth running Code → Inspect Code from time to time. In CI the lint runs first, and the tests
+start only if it passes.
+
+## Code quality (SonarQube Cloud)
+
+**[Dashboard](https://sonarcloud.io/summary/new_code?id=GeneRiabchenko_ToolShop-API-Test-Framework)** — the
+`sonar` CI job analyses the code on every push to master and on every pull request, next to the tests.
+
+All the code of this project is test code, so Sonar is set up (`sonar.*` properties in [`pom.xml`](pom.xml))
+to treat `src/test` as main code: every Java rule applies, not only the few test rules. Coverage is not
+measured, because a test framework has no production code to cover. The job needs the `SONAR_TOKEN`
+secret, and Automatic Analysis must be off in the SonarQube Cloud project (Administration → Analysis Method).
+
 ## CI (GitHub Actions)
 
 All settings come from the repository (Settings → Secrets and variables → Actions); there is no `.env` in CI.
-By default the workflow starts the Toolshop API in Docker on the runner (`docker/toolshop.sh up`) and runs
+The workflow runs the [lint](#lint) first; the tests and the [Sonar analysis](#code-quality-sonarqube-cloud) start only if it passes. By default the workflow starts the Toolshop API in Docker on the runner (`docker/toolshop.sh up`) and runs
 the tests against it. To run against another server instead, set the `BASE_URL` variable, or give `baseUrl`
 when starting the workflow by hand (Actions → API tests → Run workflow, e.g. `https://api.practicesoftwaretesting.com`).
 The job stops early if a secret is missing, so admin tests are never silently skipped.
@@ -265,6 +297,7 @@ The job stops early if a secret is missing, so admin tests are never silently sk
 | Secret   | `ADMIN_PASSWORD`    | admin account password                                    |
 | Secret   | `CUSTOMER_EMAIL`    | customer account email (for Docker: the seeded customer)  |
 | Secret   | `CUSTOMER_PASSWORD` | customer account password                                 |
+| Secret   | `SONAR_TOKEN`       | SonarQube Cloud token for the `sonar` job                 |
 
 ### Quality gate
 

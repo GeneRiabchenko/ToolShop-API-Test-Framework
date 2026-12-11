@@ -32,9 +32,15 @@ class PostcodeTest extends BaseApiTest {
 
     private static Response lookup(String country, String postcode, String houseNumber) {
         Map<String, Object> params = new HashMap<>();
-        if (country != null) params.put("country", country);
-        if (postcode != null) params.put("postcode", postcode);
-        if (houseNumber != null) params.put("house_number", houseNumber);
+        if (country != null) {
+            params.put("country", country);
+        }
+        if (postcode != null) {
+            params.put("postcode", postcode);
+        }
+        if (houseNumber != null) {
+            params.put("house_number", houseNumber);
+        }
         return given().spec(Specs.anonymous()).queryParams(params).when().get("/postcode-lookup");
     }
 

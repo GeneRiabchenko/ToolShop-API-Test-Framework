@@ -20,7 +20,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  test:
+  # fast checks first: if the code does not pass lint, the tests are not run
+  lint:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -29,7 +30,87 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-          cache: maven
+
+      # Maven cache per job: the jobs need different plugins, and with one shared key the job that
+      # finishes first (lint) would save an incomplete cache that the others then reuse and have
+      # to complete from Maven Central on every run (which answers 429 when busy)
+      - name: Cache Maven packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository
+          key: ${{ runner.os }}-maven-${{ github.job }}-${{ hashFiles('**/pom.xml') }}
+          restore-keys: |
+            ${{ runner.os }}-maven-${{ github.job }}-
+            ${{ runner.os }}-maven-
+
+      - name: Lint (javac warnings + PMD)
+        run: mvn -B -Plint test-compile
+
+  # SonarQube Cloud code analysis, next to the tests (it does not run them).
+  # Settings: pom.xml (sonar.*), token: repository secret SONAR_TOKEN.
+  # Pull requests from forks get no secrets, so the job is skipped for them.
+  sonar:
+    needs: lint
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0   # full history: Sonar needs blame to tell new code from old
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      # Maven cache per job (see the lint job)
+      - name: Cache Maven packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository
+          key: ${{ runner.os }}-maven-${{ github.job }}-${{ hashFiles('**/pom.xml') }}
+          restore-keys: |
+            ${{ runner.os }}-maven-${{ github.job }}-
+            ${{ runner.os }}-maven-
+
+      - name: Cache SonarQube packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.sonar/cache
+          key: ${{ runner.os }}-sonar
+          restore-keys: ${{ runner.os }}-sonar
+
+      # compile, copy the libraries for type resolution (sonar.java.libraries), analyse
+      - name: SonarQube Cloud analysis
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: >
+          mvn -B test-compile
+          dependency:copy-dependencies
+          org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
+
+  test:
+    needs: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      # Maven cache of this job (see the lint job); saved by hand after the report, because the
+      # job may fail on the quality gate and actions/cache saves only after a successful job
+      - name: Restore Maven packages
+        id: maven-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.m2/repository
+          key: ${{ runner.os }}-maven-${{ github.job }}-${{ hashFiles('**/pom.xml') }}
+          restore-keys: |
+            ${{ runner.os }}-maven-${{ github.job }}-
+            ${{ runner.os }}-maven-
 
       # all settings come from the repository: Settings → Secrets and variables → Actions
       - name: Check repository secrets
@@ -89,6 +170,13 @@ jobs:
           # publish the updated history with the report, for the next run to restore
           cp .allure/history/report/history.jsonl target/site/allure-maven-plugin/ || true
 
+      - name: Save Maven packages
+        if: always() && steps.maven-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.m2/repository
+          key: ${{ steps.maven-cache.outputs.cache-primary-key }}
+
       - name: Upload Allure report as artifact
         if: always()
         uses: actions/upload-artifact@v5
@@ -111,7 +199,8 @@ jobs:
 
   publish-report:
     needs: test
-    if: always() && github.ref == 'refs/heads/master'
+    # also after failed tests, but not when the tests were skipped because lint failed
+    if: always() && needs.test.result != 'skipped' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
