@@ -4,7 +4,7 @@ REST Assured API tests for the Toolshop API. Default target: the API in Docker o
 (`docker/`, images of testsmith-io/practice-software-testing); the public demo https://api.practicesoftwaretesting.com
 with `-Ppublic`.
 Java 21, Maven, REST Assured 6.3, JUnit 5 (parallel, 4 threads), Jackson, Allure 3, Datafaker, WireMock, PDFBox, Awaitility, AssertJ.
-All code is test code under `src/test/java/com/example/api`. README.md has coverage, findings and CI setup.
+All code is test code under `src/test/java/io/github/generiabchenko/toolshop`. README.md has coverage, findings and CI setup.
 
 ## Commands
 

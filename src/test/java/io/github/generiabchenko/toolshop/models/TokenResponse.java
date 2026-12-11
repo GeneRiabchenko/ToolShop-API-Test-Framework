@@ -1,0 +1,11 @@
+package io.github.generiabchenko.toolshop.models;
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
+
+/** Response of POST /users/login. */
+@JsonIgnoreProperties(ignoreUnknown = true)
+public record TokenResponse(@JsonProperty("access_token") String accessToken,
+                            @JsonProperty("token_type") String tokenType,
+                            @JsonProperty("expires_in") long expiresIn) {
+}

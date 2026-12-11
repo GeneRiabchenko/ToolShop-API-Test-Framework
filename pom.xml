@@ -4,8 +4,8 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <groupId>com.example</groupId>
-    <artifactId>rest-assured-java</artifactId>
+    <groupId>io.github.generiabchenko</groupId>
+    <artifactId>toolshop-api-tests</artifactId>
     <version>1.0.0-SNAPSHOT</version>
     <name>REST Assured API tests template</name>
 
