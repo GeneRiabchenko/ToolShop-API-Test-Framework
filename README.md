@@ -166,7 +166,8 @@ src/test/resources/
 docker/
   docker-compose.yml   the Toolshop API in Docker (API, nginx, scheduler, MariaDB, Redis, mail catcher)
   toolshop.sh          up / reset / down / status / logs
-.github/workflows/api-tests.yml   CI + Allure report on GitHub Pages
+config/pmd/ruleset.xml            PMD rules used by the lint
+.github/workflows/api-tests.yml   CI: lint, then tests + Allure report on GitHub Pages
 ```
 
 ## Running locally
@@ -250,10 +251,28 @@ Allure report:
 mvn allure:serve
 ```
 
+## Lint
+
+```bash
+mvn -Plint test-compile
+```
+
+Two checks, without running the tests:
+
+- **javac with every check** (`-Xlint:all`): raw types, unchecked casts, deprecated APIs and so on.
+  On a normal build these warnings are only shown; in the `lint` profile any warning fails the build.
+- **PMD** with the rules in [`config/pmd/ruleset.xml`](config/pmd/ruleset.xml): unused imports, fields,
+  variables and parameters, redundant fully qualified names, missing braces, empty `catch` blocks and
+  other common mistakes. Pure style preferences are left out on purpose.
+
+PMD flags a fully qualified name only when the class is already imported; IntelliJ also flags the rest,
+so it is worth running Code → Inspect Code from time to time. In CI the lint runs first, and the tests
+start only if it passes.
+
 ## CI (GitHub Actions)
 
 All settings come from the repository (Settings → Secrets and variables → Actions); there is no `.env` in CI.
-By default the workflow starts the Toolshop API in Docker on the runner (`docker/toolshop.sh up`) and runs
+The workflow runs the [lint](#lint) first; the tests start only if it passes. By default the workflow starts the Toolshop API in Docker on the runner (`docker/toolshop.sh up`) and runs
 the tests against it. To run against another server instead, set the `BASE_URL` variable, or give `baseUrl`
 when starting the workflow by hand (Actions → API tests → Run workflow, e.g. `https://api.practicesoftwaretesting.com`).
 The job stops early if a secret is missing, so admin tests are never silently skipped.

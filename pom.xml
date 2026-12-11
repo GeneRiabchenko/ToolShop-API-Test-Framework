@@ -30,6 +30,11 @@
         <!-- retry a failed test once; -Dsurefire.rerunFailingTestsCount=0 while debugging -->
         <surefire.rerunFailingTestsCount>1</surefire.rerunFailingTestsCount>
         <allure-maven.version>3.1.0</allure-maven.version>
+        <pmd-plugin.version>3.28.0</pmd-plugin.version>
+        <pmd.version>7.30.0</pmd.version>
+
+        <!-- lint: compiler warnings fail the build only in the "lint" profile -->
+        <lint.strict>false</lint.strict>
     </properties>
 
     <dependencyManagement>
@@ -141,6 +146,12 @@
                 <configuration>
                     <!-- parameter names are needed for {id} in @Step -->
                     <parameters>true</parameters>
+                    <!-- every javac check; warnings are shown on each build and fail the "lint" profile -->
+                    <compilerArgs>
+                        <arg>-Xlint:all</arg>
+                    </compilerArgs>
+                    <showWarnings>true</showWarnings>
+                    <failOnWarning>${lint.strict}</failOnWarning>
                 </configuration>
             </plugin>
             <plugin>
@@ -177,6 +188,34 @@
                     <resultsDirectory>${project.build.directory}/allure-results</resultsDirectory>
                 </configuration>
             </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-pmd-plugin</artifactId>
+                <version>${pmd-plugin.version}</version>
+                <configuration>
+                    <!-- all the code of this project lives in src/test -->
+                    <includeTests>true</includeTests>
+                    <targetJdk>${maven.compiler.release}</targetJdk>
+                    <rulesets>
+                        <ruleset>config/pmd/ruleset.xml</ruleset>
+                    </rulesets>
+                    <printFailingErrors>true</printFailingErrors>
+                    <failOnViolation>true</failOnViolation>
+                    <linkXRef>false</linkXRef>
+                </configuration>
+                <dependencies>
+                    <dependency>
+                        <groupId>net.sourceforge.pmd</groupId>
+                        <artifactId>pmd-core</artifactId>
+                        <version>${pmd.version}</version>
+                    </dependency>
+                    <dependency>
+                        <groupId>net.sourceforge.pmd</groupId>
+                        <artifactId>pmd-java</artifactId>
+                        <version>${pmd.version}</version>
+                    </dependency>
+                </dependencies>
+            </plugin>
         </plugins>
     </build>
 
@@ -194,6 +233,35 @@
                                 <baseUrl>https://api.practicesoftwaretesting.com</baseUrl>
                             </systemPropertyVariables>
                         </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+
+        <!--
+            mvn -Plint test-compile: lint without running the tests.
+            Compiles with every javac check (a warning fails the build) and runs PMD on all sources.
+        -->
+        <profile>
+            <id>lint</id>
+            <properties>
+                <lint.strict>true</lint.strict>
+            </properties>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-pmd-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>pmd</id>
+                                <!-- right after the tests are compiled, so PMD can resolve types -->
+                                <phase>test-compile</phase>
+                                <goals>
+                                    <goal>check</goal>
+                                </goals>
+                            </execution>
+                        </executions>
                     </plugin>
                 </plugins>
             </build>

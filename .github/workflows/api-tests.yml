@@ -20,7 +20,23 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # fast checks first: if the code does not pass lint, the tests are not run
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Lint (javac warnings + PMD)
+        run: mvn -B -Plint test-compile
+
   test:
+    needs: lint
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -111,7 +127,8 @@ jobs:
 
   publish-report:
     needs: test
-    if: always() && github.ref == 'refs/heads/master'
+    # also after failed tests, but not when the tests were skipped because lint failed
+    if: always() && needs.test.result != 'skipped' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
