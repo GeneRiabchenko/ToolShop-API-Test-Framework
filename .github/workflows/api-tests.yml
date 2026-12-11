@@ -35,6 +35,40 @@ jobs:
       - name: Lint (javac warnings + PMD)
         run: mvn -B -Plint test-compile
 
+  # SonarQube Cloud code analysis, next to the tests (it does not run them).
+  # Settings: pom.xml (sonar.*), token: repository secret SONAR_TOKEN.
+  # Pull requests from forks get no secrets, so the job is skipped for them.
+  sonar:
+    needs: lint
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0   # full history: Sonar needs blame to tell new code from old
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Cache SonarQube packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.sonar/cache
+          key: ${{ runner.os }}-sonar
+          restore-keys: ${{ runner.os }}-sonar
+
+      # compile, copy the libraries for type resolution (sonar.java.libraries), analyse
+      - name: SonarQube Cloud analysis
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: >
+          mvn -B test-compile
+          dependency:copy-dependencies
+          org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
+
   test:
     needs: lint
     runs-on: ubuntu-latest

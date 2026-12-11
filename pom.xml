@@ -35,6 +35,23 @@
 
         <!-- lint: compiler warnings fail the build only in the "lint" profile -->
         <lint.strict>false</lint.strict>
+
+        <!--
+            SonarQube Cloud (CI job "sonar"). All the code of this project lives in src/test, so Sonar
+            analyses it as main code (every rule applies, not only the few test rules) and has no tests.
+            Coverage is not measured: a test framework has no production code to cover.
+        -->
+        <sonar-plugin.version>5.9.0.7382</sonar-plugin.version>
+        <dependency-plugin.version>3.11.0</dependency-plugin.version>
+        <sonar.organization>generiabchenko</sonar.organization>
+        <sonar.projectKey>GeneRiabchenko_ToolShop-API-Test-Framework</sonar.projectKey>
+        <sonar.host.url>https://sonarcloud.io</sonar.host.url>
+        <sonar.sources>pom.xml,src/test/java,src/test/resources</sonar.sources>
+        <sonar.tests/>
+        <sonar.java.binaries>${project.build.testOutputDirectory}</sonar.java.binaries>
+        <!-- filled by dependency:copy-dependencies in CI, so Sonar resolves the types of the libraries -->
+        <sonar.java.libraries>${project.build.directory}/dependency/*.jar</sonar.java.libraries>
+        <sonar.coverage.exclusions>**/*</sonar.coverage.exclusions>
     </properties>
 
     <dependencyManagement>
@@ -138,6 +155,21 @@
     </dependencies>
 
     <build>
+        <pluginManagement>
+            <plugins>
+                <!-- run from the command line only (CI job "sonar"); versions pinned here -->
+                <plugin>
+                    <groupId>org.sonarsource.scanner.maven</groupId>
+                    <artifactId>sonar-maven-plugin</artifactId>
+                    <version>${sonar-plugin.version}</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-dependency-plugin</artifactId>
+                    <version>${dependency-plugin.version}</version>
+                </plugin>
+            </plugins>
+        </pluginManagement>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
