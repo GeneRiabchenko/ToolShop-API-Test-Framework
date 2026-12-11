@@ -30,7 +30,18 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-          cache: maven
+
+      # Maven cache per job: the jobs need different plugins, and with one shared key the job that
+      # finishes first (lint) would save an incomplete cache that the others then reuse and have
+      # to complete from Maven Central on every run (which answers 429 when busy)
+      - name: Cache Maven packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository
+          key: ${{ runner.os }}-maven-${{ github.job }}-${{ hashFiles('**/pom.xml') }}
+          restore-keys: |
+            ${{ runner.os }}-maven-${{ github.job }}-
+            ${{ runner.os }}-maven-
 
       - name: Lint (javac warnings + PMD)
         run: mvn -B -Plint test-compile
@@ -51,7 +62,16 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-          cache: maven
+
+      # Maven cache per job (see the lint job)
+      - name: Cache Maven packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository
+          key: ${{ runner.os }}-maven-${{ github.job }}-${{ hashFiles('**/pom.xml') }}
+          restore-keys: |
+            ${{ runner.os }}-maven-${{ github.job }}-
+            ${{ runner.os }}-maven-
 
       - name: Cache SonarQube packages
         uses: actions/cache@v4
@@ -79,7 +99,18 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-          cache: maven
+
+      # Maven cache of this job (see the lint job); saved by hand after the report, because the
+      # job may fail on the quality gate and actions/cache saves only after a successful job
+      - name: Restore Maven packages
+        id: maven-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.m2/repository
+          key: ${{ runner.os }}-maven-${{ github.job }}-${{ hashFiles('**/pom.xml') }}
+          restore-keys: |
+            ${{ runner.os }}-maven-${{ github.job }}-
+            ${{ runner.os }}-maven-
 
       # all settings come from the repository: Settings → Secrets and variables → Actions
       - name: Check repository secrets
@@ -138,6 +169,13 @@ jobs:
           mvn -B allure:report
           # publish the updated history with the report, for the next run to restore
           cp .allure/history/report/history.jsonl target/site/allure-maven-plugin/ || true
+
+      - name: Save Maven packages
+        if: always() && steps.maven-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.m2/repository
+          key: ${{ steps.maven-cache.outputs.cache-primary-key }}
 
       - name: Upload Allure report as artifact
         if: always()
